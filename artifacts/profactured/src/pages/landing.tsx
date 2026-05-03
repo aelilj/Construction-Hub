@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n";
 import { Building2, FileText, Layers, BarChart3 } from "lucide-react";
+import { ProFacturedWordmark } from "@/components/profactured-wordmark";
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -19,7 +20,7 @@ export default function Landing() {
       {/* Nav */}
       <header className="border-b border-gray-800 px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <img src={`${basePath}/company-logo.png`} alt="ProFactured" className="h-24 w-auto" />
+          <ProFacturedWordmark className="text-5xl" />
         </div>
         <div className="flex items-center gap-3">
           <button

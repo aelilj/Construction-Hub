@@ -7,6 +7,7 @@ import { LayoutDashboard, FileText, Package, Box, Layers, Settings, LogOut } fro
 import { useClerk, useUser } from "@clerk/react";
 import { useI18n } from "@/lib/i18n";
 import React from "react";
+import { ProFacturedWordmark } from "@/components/profactured-wordmark";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -32,7 +33,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       <Sidebar>
         <SidebarHeader className="border-b border-sidebar-border h-14 flex items-center px-4">
           <div className="flex items-center">
-            <img src="/company-logo.png" alt="ProFactured" className="h-10 w-auto brightness-0 invert opacity-90" />
+            <ProFacturedWordmark className="text-2xl" light />
           </div>
         </SidebarHeader>
 
