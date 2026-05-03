@@ -458,8 +458,8 @@ router.post("/quotes/:id/convert-to-invoice", async (req, res): Promise<void> =>
   const existingProject = await db.execute(sql`SELECT id FROM projects WHERE quote_id = ${id} LIMIT 1`);
   if (!(existingProject as any).rows.length) {
     const pResult = await db.execute(sql`
-      INSERT INTO projects (quote_id, client_name, zone, contract_value)
-      VALUES (${id}, ${quote.clientName}, ${quote.zone}, ${parseFloat(String(quote.finalPrice))})
+      INSERT INTO projects (quote_id, client_name, zone, contract_value, status)
+      VALUES (${id}, ${quote.clientName}, ${quote.zone}, ${parseFloat(String(quote.finalPrice))}, 'in_progress')
       RETURNING id
     `);
     const projectId = (pResult as any).rows[0].id;
@@ -487,6 +487,13 @@ router.post("/quotes/:id/payment", async (req, res): Promise<void> => {
   `);
   if (body.paymentAmountRequested != null) {
     await db.execute(sql`UPDATE quotes SET payment_requested_at = NOW() WHERE id = ${id}`);
+  }
+  // When any payment is recorded, auto-advance the linked project to in_progress
+  if (body.paymentStatus === "partial" || body.paymentStatus === "paid") {
+    await db.execute(sql`
+      UPDATE projects SET status = 'in_progress', updated_at = NOW()
+      WHERE quote_id = ${id} AND status = 'not_started'
+    `);
   }
   const detail = await buildQuoteDetail(id);
   res.json(detail);

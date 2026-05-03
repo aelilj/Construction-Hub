@@ -86,12 +86,16 @@ router.post("/projects", async (req, res): Promise<void> => {
 // UPDATE
 router.put("/projects/:id", async (req, res): Promise<void> => {
   const id = parseInt(req.params.id, 10);
-  const { status, progressPercent, amountPaid, notes } = req.body as {
+  const { status, progressPercent, amountPaid, notes, clientName, zone, contractValue } = req.body as {
     status?: string; progressPercent?: number; amountPaid?: number; notes?: string;
+    clientName?: string; zone?: string; contractValue?: number;
   };
   await db.execute(sql`
     UPDATE projects
     SET
+      client_name = COALESCE(${clientName ?? null}, client_name),
+      zone = COALESCE(${zone ?? null}, zone),
+      contract_value = COALESCE(${contractValue ?? null}, contract_value),
       status = COALESCE(${status ?? null}, status),
       progress_percent = COALESCE(${progressPercent ?? null}, progress_percent),
       amount_paid = COALESCE(${amountPaid ?? null}, amount_paid),
