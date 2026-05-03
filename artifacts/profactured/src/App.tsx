@@ -13,6 +13,7 @@ import PackagesList from "@/pages/packages/list";
 import PackageDetail from "@/pages/packages/detail";
 import ItemsList from "@/pages/items/list";
 import SystemsPage from "@/pages/systems/index";
+import SettingsPage from "@/pages/settings/index";
 
 const queryClient = new QueryClient();
 
@@ -28,6 +29,7 @@ function Router() {
       <Route path="/packages/:id" component={PackageDetail} />
       <Route path="/items" component={ItemsList} />
       <Route path="/systems" component={SystemsPage} />
+      <Route path="/settings" component={SettingsPage} />
       <Route component={NotFound} />
     </Switch>
   );

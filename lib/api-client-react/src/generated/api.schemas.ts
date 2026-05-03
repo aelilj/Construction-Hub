@@ -378,3 +378,43 @@ export interface RecentQuote {
   status: RecentQuoteStatus;
   createdAt: string;
 }
+
+export interface CompanySettings {
+  id: number;
+  companyName: string;
+  tagline: string;
+  /** @nullable */
+  phone?: string | null;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
+  vatNumber?: string | null;
+  /** @nullable */
+  logoUrl?: string | null;
+  quoteValidityDays: number;
+  whyChooseUs: string;
+  paymentTerms: string;
+  termsAndConditions: string;
+  updatedAt: string;
+}
+
+export interface UpdateCompanySettingsBody {
+  companyName?: string;
+  tagline?: string;
+  /** @nullable */
+  phone?: string | null;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
+  vatNumber?: string | null;
+  /** @nullable */
+  logoUrl?: string | null;
+  quoteValidityDays?: number;
+  whyChooseUs?: string;
+  paymentTerms?: string;
+  termsAndConditions?: string;
+}

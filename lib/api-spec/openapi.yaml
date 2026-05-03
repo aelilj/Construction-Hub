@@ -22,6 +22,8 @@ tags:
     description: Line items in a quote
   - name: stats
     description: Dashboard aggregates
+  - name: settings
+    description: Company profile and system configuration
 
 paths:
   /healthz:
@@ -36,6 +38,37 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── SETTINGS ────────────────────────────────────────────────────────────────
+  /settings/company:
+    get:
+      operationId: getCompanySettings
+      tags: [settings]
+      summary: Get company profile settings
+      responses:
+        "200":
+          description: Company settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanySettings"
+    patch:
+      operationId: updateCompanySettings
+      tags: [settings]
+      summary: Update company profile settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCompanySettingsBody"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanySettings"
 
   # ─── ITEMS ───────────────────────────────────────────────────────────────────
   /items:
@@ -1076,3 +1109,69 @@ components:
         - finalPrice
         - status
         - createdAt
+
+    # ── Settings ────────────────────────────────────────────────────────────────
+    CompanySettings:
+      type: object
+      properties:
+        id:
+          type: integer
+        companyName:
+          type: string
+        tagline:
+          type: string
+        phone:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        vatNumber:
+          type: ["string", "null"]
+        logoUrl:
+          type: ["string", "null"]
+        quoteValidityDays:
+          type: integer
+        whyChooseUs:
+          type: string
+        paymentTerms:
+          type: string
+        termsAndConditions:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - companyName
+        - tagline
+        - quoteValidityDays
+        - whyChooseUs
+        - paymentTerms
+        - termsAndConditions
+        - updatedAt
+
+    UpdateCompanySettingsBody:
+      type: object
+      properties:
+        companyName:
+          type: string
+        tagline:
+          type: string
+        phone:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        vatNumber:
+          type: ["string", "null"]
+        logoUrl:
+          type: ["string", "null"]
+        quoteValidityDays:
+          type: integer
+        whyChooseUs:
+          type: string
+        paymentTerms:
+          type: string
+        termsAndConditions:
+          type: string

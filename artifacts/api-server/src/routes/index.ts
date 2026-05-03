@@ -4,6 +4,7 @@ import itemsRouter from "./items";
 import packagesRouter from "./packages";
 import quotesRouter from "./quotes";
 import statsRouter from "./stats";
+import settingsRouter from "./settings";
 
 const router: IRouter = Router();
 
@@ -12,5 +13,6 @@ router.use(itemsRouter);
 router.use(packagesRouter);
 router.use(quotesRouter);
 router.use(statsRouter);
+router.use(settingsRouter);
 
 export default router;

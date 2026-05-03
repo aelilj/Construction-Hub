@@ -15,6 +15,58 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
+ * @summary Get company profile settings
+ */
+export const GetCompanySettingsResponse = zod.object({
+  id: zod.number(),
+  companyName: zod.string(),
+  tagline: zod.string(),
+  phone: zod.string().nullish(),
+  email: zod.string().nullish(),
+  address: zod.string().nullish(),
+  vatNumber: zod.string().nullish(),
+  logoUrl: zod.string().nullish(),
+  quoteValidityDays: zod.number(),
+  whyChooseUs: zod.string(),
+  paymentTerms: zod.string(),
+  termsAndConditions: zod.string(),
+  updatedAt: zod.string(),
+});
+
+/**
+ * @summary Update company profile settings
+ */
+export const UpdateCompanySettingsBody = zod.object({
+  companyName: zod.string().optional(),
+  tagline: zod.string().optional(),
+  phone: zod.string().nullish(),
+  email: zod.string().nullish(),
+  address: zod.string().nullish(),
+  vatNumber: zod.string().nullish(),
+  logoUrl: zod.string().nullish(),
+  quoteValidityDays: zod.number().optional(),
+  whyChooseUs: zod.string().optional(),
+  paymentTerms: zod.string().optional(),
+  termsAndConditions: zod.string().optional(),
+});
+
+export const UpdateCompanySettingsResponse = zod.object({
+  id: zod.number(),
+  companyName: zod.string(),
+  tagline: zod.string(),
+  phone: zod.string().nullish(),
+  email: zod.string().nullish(),
+  address: zod.string().nullish(),
+  vatNumber: zod.string().nullish(),
+  logoUrl: zod.string().nullish(),
+  quoteValidityDays: zod.number(),
+  whyChooseUs: zod.string(),
+  paymentTerms: zod.string(),
+  termsAndConditions: zod.string(),
+  updatedAt: zod.string(),
+});
+
+/**
  * @summary List all catalogue items
  */
 export const ListItemsResponseItem = zod.object({
