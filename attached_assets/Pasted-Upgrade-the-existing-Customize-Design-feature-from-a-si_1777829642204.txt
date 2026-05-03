@@ -1,0 +1,181 @@
+Upgrade the existing “Customize Design” feature from a simple template + section reorder tool into a true layout customization system with advanced control over positioning, alignment, spacing, and structure.
+
+⸻
+
+1. Header Layout Control (HIGH PRIORITY)
+
+Add a new section in the Design Editor called:
+
+“Header Layout Settings”
+
+Allow full control over:
+
+Logo Position:
+
+* Left
+* Center
+* Right
+
+Logo Size:
+
+* Small / Medium / Large
+* Custom width (px or %)
+
+Company Info Placement:
+
+* Next to logo (horizontal layout)
+* Below logo (stacked layout)
+
+Company Info Alignment:
+
+* Left / Center / Right
+
+⸻
+
+2. Section Layout Modes (CRITICAL FEATURE)
+
+Each section must support multiple layout types:
+
+Layout Options:
+
+* Full Width (default)
+* Two Columns
+* Compact
+
+⸻
+
+3. Two-Column System (IMPORTANT)
+
+Allow user to assign sections into columns:
+
+* Left column
+* Right column
+
+Example use:
+
+* Client Info → Left
+* Pricing Summary → Right
+
+Columns must:
+
+* Be responsive
+* Align cleanly in preview and PDF
+
+⸻
+
+4. Spacing & Structure Control
+
+Add controls for:
+
+Section Spacing:
+
+* Small / Medium / Large
+
+Padding inside sections:
+
+* Adjustable
+
+Divider Style:
+
+* None
+* Thin line
+* Thick line
+* Accent-colored divider
+
+⸻
+
+5. Typography Control
+
+Allow user to control:
+
+* Font size (small / normal / large)
+* Section title styles:
+    * Bold
+    * Underlined
+    * Accent-colored
+
+⸻
+
+6. Logo Handling (MANDATORY)
+
+* Always use the user’s real uploaded logo
+* Never show placeholder logos
+* Logo must update instantly across all templates and previews
+
+⸻
+
+7. Live Preview (UPGRADE REQUIRED)
+
+The preview must instantly reflect:
+
+* Logo position changes
+* Alignment changes
+* Column layout changes
+* Spacing changes
+* Typography changes
+
+Preview must look like a real A4 document.
+
+⸻
+
+8. Save Layout Configuration
+
+Expand the saved design configuration to include:
+
+* header layout settings (logo position, alignment)
+* section layout types (full width / two column / compact)
+* column assignments
+* spacing settings
+* typography settings
+
+Save in database and apply globally or per quote.
+
+⸻
+
+9. PDF Rendering (CRITICAL)
+
+The generated PDF must EXACTLY match the preview:
+
+* Same layout
+* Same spacing
+* Same alignment
+* Same visibility
+* Same styles
+
+No differences allowed between preview and PDF.
+
+⸻
+
+10. Design Editor UI Structure
+
+Left panel must contain:
+
+1. Templates (existing)
+2. Sections (reorder + show/hide)
+3. Layout Settings (NEW)
+4. Typography (NEW)
+
+Right panel:
+
+* Live preview
+
+⸻
+
+11. Additional Controls (OPTIONAL BUT RECOMMENDED)
+
+* Grid overlay toggle (for alignment)
+* Snap-to-column system
+* Lock element position
+* Duplicate section
+
+⸻
+
+12. Final Goal
+
+Transform the system from:
+
+* Simple template switcher
+
+Into:
+
+* A flexible, professional quotation layout builder where users can design how their quote looks structurally and visually.

@@ -1,5 +1,15 @@
 export type TemplateId = "modern" | "minimal" | "luxury" | "classic" | "bold";
 
+export type LogoPosition = "left" | "center" | "right";
+export type LogoSize = "small" | "medium" | "large";
+export type CompanyInfoPlacement = "beside" | "below";
+export type CompanyInfoAlign = "left" | "center" | "right";
+export type SectionSpacing = "small" | "medium" | "large";
+export type DividerOverride = "template" | "none" | "thin" | "thick" | "accent";
+export type FontSize = "small" | "normal" | "large";
+export type SectionTitleStyle = "bold" | "underlined" | "accent";
+export type SectionColumn = "full" | "left" | "right";
+
 export interface QuoteTemplate {
   id: TemplateId;
   name: string;
@@ -18,7 +28,23 @@ export interface QuoteTemplate {
   totalText: string;
   dividerStyle: "gradient" | "solid" | "double" | "dashed" | "thick";
   cardRadius: string;
-  headerLayout: "side-by-side" | "centered" | "left-heavy";
+}
+
+export interface HeaderLayoutConfig {
+  logoPosition: LogoPosition;
+  logoSize: LogoSize;
+  companyInfoPlacement: CompanyInfoPlacement;
+  companyInfoAlign: CompanyInfoAlign;
+}
+
+export interface SpacingConfig {
+  sectionSpacing: SectionSpacing;
+  dividerStyle: DividerOverride;
+}
+
+export interface TypographyConfig {
+  fontSize: FontSize;
+  sectionTitleStyle: SectionTitleStyle;
 }
 
 export interface SectionConfig {
@@ -26,28 +52,52 @@ export interface SectionConfig {
   label: string;
   visible: boolean;
   order: number;
+  column: SectionColumn;
 }
 
 export interface QuoteDesignConfig {
   templateId: TemplateId;
   sections: SectionConfig[];
+  headerLayout: HeaderLayoutConfig;
+  spacing: SpacingConfig;
+  typography: TypographyConfig;
 }
 
 export const DEFAULT_SECTIONS: SectionConfig[] = [
-  { id: "header",      label: "Header (Logo & Company Info)", visible: true, order: 0 },
-  { id: "clientInfo",  label: "Client & Project Info",        visible: true, order: 1 },
-  { id: "scope",       label: "Scope of Work",                visible: true, order: 2 },
-  { id: "works",       label: "Works Included",               visible: true, order: 3 },
-  { id: "whyUs",       label: "Why Choose Us",                visible: true, order: 4 },
-  { id: "pricing",     label: "Pricing Summary",              visible: true, order: 5 },
-  { id: "payment",     label: "Payment Terms",                visible: true, order: 6 },
-  { id: "terms",       label: "Terms & Conditions",           visible: true, order: 7 },
-  { id: "signature",   label: "Signature Block",              visible: true, order: 8 },
+  { id: "header",     label: "Header (Logo & Company Info)", visible: true, order: 0, column: "full" },
+  { id: "clientInfo", label: "Client & Project Info",        visible: true, order: 1, column: "full" },
+  { id: "scope",      label: "Scope of Work",                visible: true, order: 2, column: "full" },
+  { id: "works",      label: "Works Included",               visible: true, order: 3, column: "full" },
+  { id: "whyUs",      label: "Why Choose Us",                visible: true, order: 4, column: "full" },
+  { id: "pricing",    label: "Pricing Summary",              visible: true, order: 5, column: "full" },
+  { id: "payment",    label: "Payment Terms",                visible: true, order: 6, column: "full" },
+  { id: "terms",      label: "Terms & Conditions",           visible: true, order: 7, column: "full" },
+  { id: "signature",  label: "Signature Block",              visible: true, order: 8, column: "full" },
 ];
+
+export const DEFAULT_HEADER_LAYOUT: HeaderLayoutConfig = {
+  logoPosition: "left",
+  logoSize: "medium",
+  companyInfoPlacement: "beside",
+  companyInfoAlign: "left",
+};
+
+export const DEFAULT_SPACING: SpacingConfig = {
+  sectionSpacing: "medium",
+  dividerStyle: "template",
+};
+
+export const DEFAULT_TYPOGRAPHY: TypographyConfig = {
+  fontSize: "normal",
+  sectionTitleStyle: "bold",
+};
 
 export const DEFAULT_DESIGN: QuoteDesignConfig = {
   templateId: "modern",
   sections: DEFAULT_SECTIONS,
+  headerLayout: DEFAULT_HEADER_LAYOUT,
+  spacing: DEFAULT_SPACING,
+  typography: DEFAULT_TYPOGRAPHY,
 };
 
 export const TEMPLATES: Record<TemplateId, QuoteTemplate> = {
@@ -69,7 +119,6 @@ export const TEMPLATES: Record<TemplateId, QuoteTemplate> = {
     totalText: "#ffffff",
     dividerStyle: "gradient",
     cardRadius: "8px",
-    headerLayout: "side-by-side",
   },
   minimal: {
     id: "minimal",
@@ -89,7 +138,6 @@ export const TEMPLATES: Record<TemplateId, QuoteTemplate> = {
     totalText: "#ffffff",
     dividerStyle: "dashed",
     cardRadius: "4px",
-    headerLayout: "side-by-side",
   },
   luxury: {
     id: "luxury",
@@ -109,7 +157,6 @@ export const TEMPLATES: Record<TemplateId, QuoteTemplate> = {
     totalText: "#f8f4ea",
     dividerStyle: "double",
     cardRadius: "2px",
-    headerLayout: "centered",
   },
   classic: {
     id: "classic",
@@ -129,7 +176,6 @@ export const TEMPLATES: Record<TemplateId, QuoteTemplate> = {
     totalText: "#ffffff",
     dividerStyle: "solid",
     cardRadius: "6px",
-    headerLayout: "left-heavy",
   },
   bold: {
     id: "bold",
@@ -149,7 +195,6 @@ export const TEMPLATES: Record<TemplateId, QuoteTemplate> = {
     totalText: "#ffffff",
     dividerStyle: "thick",
     cardRadius: "0px",
-    headerLayout: "side-by-side",
   },
 };
 
@@ -164,14 +209,90 @@ export function parseDesignConfig(json: string | null | undefined): QuoteDesignC
       ? parsed.sections
       : [];
 
-    // Merge saved sections with defaults (add new defaults not yet saved)
     const merged = DEFAULT_SECTIONS.map(def => {
       const saved = savedSections.find(s => s.id === def.id);
-      return saved ?? def;
+      return saved ? { ...def, ...saved, column: (saved.column ?? def.column) as SectionColumn } : def;
     });
 
-    return { templateId, sections: merged };
+    const headerLayout: HeaderLayoutConfig = {
+      ...DEFAULT_HEADER_LAYOUT,
+      ...(parsed.headerLayout ?? {}),
+    };
+
+    const spacing: SpacingConfig = {
+      ...DEFAULT_SPACING,
+      ...(parsed.spacing ?? {}),
+    };
+
+    const typography: TypographyConfig = {
+      ...DEFAULT_TYPOGRAPHY,
+      ...(parsed.typography ?? {}),
+    };
+
+    return { templateId, sections: merged, headerLayout, spacing, typography };
   } catch {
     return DEFAULT_DESIGN;
   }
+}
+
+// ── Render helpers shared by design editor + print page ──
+
+export const LOGO_SIZE_MAP: Record<LogoSize, number> = { small: 32, medium: 48, large: 64 };
+
+export const SECTION_SPACING_MAP: Record<SectionSpacing, string> = {
+  small: "10px",
+  medium: "20px",
+  large: "32px",
+};
+
+export const FONT_SCALE_MAP: Record<FontSize, number> = {
+  small: 0.875,
+  normal: 1,
+  large: 1.125,
+};
+
+export function resolveDividerStyle(
+  override: DividerOverride,
+  templateStyle: QuoteTemplate["dividerStyle"]
+): "none" | "thin" | "thick" | "accent" | "gradient" | "solid" | "double" | "dashed" {
+  if (override === "template") return templateStyle;
+  return override;
+}
+
+/** Group visible sections for 2-column pair rendering */
+export interface RenderGroup {
+  type: "single";
+  section: SectionConfig;
+}
+export interface RenderPair {
+  type: "pair";
+  left: SectionConfig;
+  right: SectionConfig;
+}
+export type RenderItem = RenderGroup | RenderPair;
+
+export function groupSectionsForRender(sections: SectionConfig[]): RenderItem[] {
+  const visible = [...sections]
+    .filter(s => s.visible)
+    .sort((a, b) => a.order - b.order);
+
+  const result: RenderItem[] = [];
+  const used = new Set<string>();
+
+  for (let i = 0; i < visible.length; i++) {
+    if (used.has(visible[i].id)) continue;
+    const s = visible[i];
+    if (s.column === "left") {
+      const rightIdx = visible.findIndex((r, idx) => idx > i && r.column === "right" && !used.has(r.id));
+      if (rightIdx !== -1) {
+        result.push({ type: "pair", left: s, right: visible[rightIdx] });
+        used.add(s.id);
+        used.add(visible[rightIdx].id);
+        continue;
+      }
+    }
+    result.push({ type: "single", section: s });
+    used.add(s.id);
+  }
+  return result;
 }
