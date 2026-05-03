@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { useGetQuote, useUpdateQuote, useDeleteQuote, useAddQuoteItem, useDeleteQuoteItem, useDuplicateQuote, useListItems, getGetQuoteQueryKey, getListQuotesQueryKey, getGetDashboardStatsQueryKey, getGetRecentQuotesQueryKey } from "@workspace/api-client-react";
+import {
+  useGetQuote, useUpdateQuote, useDeleteQuote, useAddQuoteItem, useDeleteQuoteItem,
+  useDuplicateQuote, useListItems, useShareQuote, useConvertToInvoice,
+  getGetQuoteQueryKey, getListQuotesQueryKey, getGetDashboardStatsQueryKey, getGetRecentQuotesQueryKey,
+} from "@workspace/api-client-react";
 import { AppLayout } from "@/components/layout/app-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,7 +15,8 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { ArrowLeft, Copy, Trash2, Plus, Printer, AlertTriangle, Palette } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { ArrowLeft, Copy, Trash2, Plus, Printer, AlertTriangle, Palette, Share2, FileText, Wand2, CheckCircle, ClipboardList } from "lucide-react";
 import { Link, useParams, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -35,6 +40,41 @@ const phaseColors: Record<string, string> = {
   Finishing: "border-purple-200 text-purple-700",
 };
 
+const SCOPE_SENTENCES: Record<string, string[]> = {
+  "Preparation": [
+    "Surface preparation and complete substrate cleaning",
+    "Removal of existing damaged waterproofing materials",
+    "Concrete crack repair and surface leveling",
+    "Application of primer coat to substrate",
+    "Protection of surrounding areas and fixtures",
+  ],
+  "Waterproofing": [
+    "Application of waterproofing membrane — first coat",
+    "Application of waterproofing membrane — second coat",
+    "Installation of fiberglass reinforcement mesh",
+    "Sealing of all pipe penetrations and joints",
+    "Edge detailing and upstand treatment",
+    "Application of crystalline waterproofing to wet areas",
+  ],
+  "Protection": [
+    "Application of protective screed layer (50mm)",
+    "Installation of drainage board and filter fabric",
+    "Surface leveling and slope-to-drain finishing",
+  ],
+  "Testing": [
+    "Flood test — 24-hour water retention test",
+    "Inspection and defect identification walkthrough",
+    "Punch list completion and final sign-off",
+  ],
+  "Warranty & Terms": [
+    "5-year material warranty included",
+    "2-year workmanship warranty included",
+    "Work area to be cleared by client prior to commencement",
+    "Access to water and electricity to be provided by client",
+    "Payment schedule: 50% advance, 50% upon completion",
+  ],
+};
+
 export default function QuoteDetail() {
   const { id } = useParams<{ id: string }>();
   const quoteId = parseInt(id, 10);
@@ -46,17 +86,34 @@ export default function QuoteDetail() {
   const duplicateQuote = useDuplicateQuote();
   const addQuoteItem = useAddQuoteItem();
   const deleteQuoteItem = useDeleteQuoteItem();
+  const shareQuote = useShareQuote();
+  const convertToInvoice = useConvertToInvoice();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const [addItemId, setAddItemId] = useState<string>("");
   const [addQty, setAddQty] = useState("1");
 
-  // Quick Duplicate modal state
+  // Duplicate modal
   const [dupOpen, setDupOpen] = useState(false);
   const [dupClientName, setDupClientName] = useState("");
   const [dupArea, setDupArea] = useState("");
   const [dupDiscount, setDupDiscount] = useState("");
+
+  // Notes editing
+  const [editingNotes, setEditingNotes] = useState(false);
+  const [notesValue, setNotesValue] = useState("");
+
+  // Scope Builder
+  const [scopeOpen, setScopeOpen] = useState(false);
+  const [scopeText, setScopeText] = useState("");
+
+  // WhatsApp share state
+  const [shareLoading, setShareLoading] = useState(false);
+
+  // Convert to Invoice modal
+  const [invoiceOpen, setInvoiceOpen] = useState(false);
+  const [dueDate, setDueDate] = useState("");
 
   const openDup = () => {
     if (!quote) return;
@@ -120,6 +177,58 @@ export default function QuoteDetail() {
     toast({ title: "Item removed" });
   };
 
+  const handleSaveNotes = async () => {
+    await updateQuote.mutateAsync({ id: quoteId, data: { notes: notesValue || null } as never });
+    invalidate();
+    setEditingNotes(false);
+    toast({ title: "Notes saved" });
+  };
+
+  const handleScopeConfirm = async () => {
+    const combined = [quote?.notes, scopeText].filter(Boolean).join("\n");
+    await updateQuote.mutateAsync({ id: quoteId, data: { notes: combined || null } as never });
+    invalidate();
+    setScopeOpen(false);
+    setScopeText("");
+    toast({ title: "Scope of work saved to notes" });
+  };
+
+  const addScopeSentence = (sentence: string) => {
+    setScopeText(prev => prev ? prev + "\n• " + sentence : "• " + sentence);
+  };
+
+  const handleWhatsAppShare = async () => {
+    if (!quote) return;
+    setShareLoading(true);
+    try {
+      const result = await (shareQuote.mutateAsync as Function)({ id: quoteId });
+      invalidate();
+      const message = encodeURIComponent(
+        `السلام عليكم ${quote.clientName}،\n\nيمكنكم الاطلاع على عرض الأسعار الخاص بكم (${quote.quoteNumber}) عبر الرابط التالي:\n${result.shareUrl}\n\nشكراً لثقتكم بنا.`
+      );
+      window.open(`https://wa.me/?text=${message}`, "_blank");
+      toast({ title: "Share link generated — WhatsApp opening..." });
+    } catch {
+      toast({ title: "Failed to generate share link", variant: "destructive" });
+    } finally {
+      setShareLoading(false);
+    }
+  };
+
+  const handleConvertToInvoice = async () => {
+    try {
+      await (convertToInvoice.mutateAsync as Function)({
+        id: quoteId,
+        data: dueDate ? { dueDate } : {},
+      });
+      invalidate();
+      setInvoiceOpen(false);
+      toast({ title: "Converted to invoice successfully" });
+    } catch {
+      toast({ title: "Failed to convert to invoice", variant: "destructive" });
+    }
+  };
+
   if (isLoading) {
     return (
       <AppLayout>
@@ -152,6 +261,11 @@ export default function QuoteDetail() {
   const totalLab = parseFloat(String(quote.totalLaborCost));
   const costAfterDiff = totalMat + totalLab;
   const lowProfit = profitMargin < 10;
+  const isInvoice = !!(quote as any).invoiceNumber;
+  const isAccepted = quote.status === "accepted";
+  const publicLinkId = (quote as any).publicLinkId as string | null;
+  const acceptedByName = (quote as any).acceptedByName as string | null;
+  const signatureData = (quote as any).signatureData as string | null;
 
   return (
     <AppLayout>
@@ -165,17 +279,45 @@ export default function QuoteDetail() {
               <div className="flex items-center gap-3">
                 <h2 className="text-3xl font-bold tracking-tight">{quote.clientName}</h2>
                 <Badge variant="outline" className={statusColors[quote.status]}>{quote.status.toUpperCase()}</Badge>
-                {lowProfit && (
+                {isInvoice && (
+                  <Badge variant="outline" className="border-purple-200 text-purple-700 bg-purple-50 gap-1">
+                    <FileText className="h-3 w-3" />INVOICE
+                  </Badge>
+                )}
+                {lowProfit && !isInvoice && (
                   <Badge variant="outline" className="border-orange-200 text-orange-700 bg-orange-50 gap-1">
                     <AlertTriangle className="h-3 w-3" />Low Margin
                   </Badge>
                 )}
               </div>
-              <p className="text-muted-foreground font-mono text-sm mt-0.5">{quote.quoteNumber} · {quote.zone} · {parseFloat(String(quote.areaSqm)).toFixed(1)} m²</p>
+              <p className="text-muted-foreground font-mono text-sm mt-0.5">
+                {isInvoice ? (quote as any).invoiceNumber : quote.quoteNumber} · {quote.zone} · {parseFloat(String(quote.areaSqm)).toFixed(1)} m²
+              </p>
               <p className="text-xs text-muted-foreground">Created {formatDate(String(quote.createdAt))}</p>
             </div>
           </div>
           <div className="flex gap-2 flex-wrap">
+            <Button
+              variant="outline"
+              data-testid="button-whatsapp-share"
+              onClick={handleWhatsAppShare}
+              disabled={shareLoading}
+              className="text-green-700 border-green-200 hover:bg-green-50"
+            >
+              <Share2 className="h-4 w-4 mr-2" />
+              {shareLoading ? "Generating..." : "Send via WhatsApp"}
+            </Button>
+            {isAccepted && !isInvoice && (
+              <Button
+                variant="outline"
+                data-testid="button-convert-invoice"
+                onClick={() => setInvoiceOpen(true)}
+                className="text-purple-700 border-purple-200 hover:bg-purple-50"
+              >
+                <FileText className="h-4 w-4 mr-2" />
+                Convert to Invoice
+              </Button>
+            )}
             <Link href={`/quotes/${quoteId}/design`}>
               <Button variant="outline" data-testid="button-design">
                 <Palette className="h-4 w-4 mr-2" />
@@ -205,7 +347,27 @@ export default function QuoteDetail() {
           </div>
         </div>
 
-        {lowProfit && (
+        {/* Share link banner */}
+        {publicLinkId && (
+          <Alert className="border-green-200 bg-green-50">
+            <CheckCircle className="h-4 w-4 text-green-600" />
+            <AlertDescription className="text-green-700 flex items-center justify-between flex-wrap gap-2">
+              <span>
+                Sent to client · Public link active
+                {(quote as any).viewedAt && <span className="ml-2 text-xs opacity-70">· Viewed {formatDate(String((quote as any).viewedAt))}</span>}
+                {(quote as any).acceptedAt && <span className="ml-2 text-xs opacity-70">· Accepted {formatDate(String((quote as any).acceptedAt))}</span>}
+              </span>
+              <button
+                className="text-xs underline text-green-700"
+                onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/q/${publicLinkId}`); toast({ title: "Link copied!" }); }}
+              >
+                Copy link
+              </button>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {lowProfit && !isInvoice && (
           <Alert className="border-orange-200 bg-orange-50">
             <AlertTriangle className="h-4 w-4 text-orange-600" />
             <AlertDescription className="text-orange-700">
@@ -312,10 +474,62 @@ export default function QuoteDetail() {
               </CardContent>
             </Card>
 
-            {quote.notes && (
-              <Card>
-                <CardHeader><CardTitle className="text-base">Notes</CardTitle></CardHeader>
-                <CardContent><p className="text-sm text-muted-foreground">{quote.notes}</p></CardContent>
+            {/* Notes */}
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base">Notes & Scope</CardTitle>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" onClick={() => { setScopeText(""); setScopeOpen(true); }}>
+                      <Wand2 className="h-3.5 w-3.5 mr-1.5" />Scope Builder
+                    </Button>
+                    {!editingNotes && (
+                      <Button size="sm" variant="outline" onClick={() => { setNotesValue(quote.notes ?? ""); setEditingNotes(true); }}>
+                        Edit Notes
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {editingNotes ? (
+                  <div className="space-y-3">
+                    <Textarea
+                      value={notesValue}
+                      onChange={e => setNotesValue(e.target.value)}
+                      rows={6}
+                      placeholder="Enter notes, scope of work, special conditions..."
+                      className="text-sm"
+                    />
+                    <div className="flex gap-2">
+                      <Button size="sm" onClick={handleSaveNotes} disabled={updateQuote.isPending}>Save</Button>
+                      <Button size="sm" variant="outline" onClick={() => setEditingNotes(false)}>Cancel</Button>
+                    </div>
+                  </div>
+                ) : quote.notes ? (
+                  <p className="text-sm text-muted-foreground whitespace-pre-line">{quote.notes}</p>
+                ) : (
+                  <p className="text-sm text-muted-foreground italic">No notes yet. Use Scope Builder to add pre-written descriptions.</p>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* E-Signature display */}
+            {isAccepted && acceptedByName && (
+              <Card className="border-green-200 bg-green-50">
+                <CardHeader><CardTitle className="text-base text-green-700">Client Acceptance</CardTitle></CardHeader>
+                <CardContent className="space-y-2">
+                  <p className="text-sm"><span className="text-muted-foreground">Signed by:</span> <strong>{acceptedByName}</strong></p>
+                  {(quote as any).acceptedAt && (
+                    <p className="text-sm"><span className="text-muted-foreground">Date:</span> {formatDate(String((quote as any).acceptedAt))}</p>
+                  )}
+                  {signatureData && (
+                    <div className="mt-2">
+                      <p className="text-xs text-muted-foreground mb-1">Digital Signature:</p>
+                      <img src={signatureData} alt="Client signature" className="border rounded bg-white max-w-xs h-20 object-contain" />
+                    </div>
+                  )}
+                </CardContent>
               </Card>
             )}
           </div>
@@ -323,9 +537,9 @@ export default function QuoteDetail() {
           {/* Summary */}
           <div>
             <Card className="sticky top-6">
-              <CardHeader><CardTitle>Quote Summary</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{isInvoice ? "Invoice Summary" : "Quote Summary"}</CardTitle></CardHeader>
               <CardContent className="space-y-4">
-                {lowProfit && (
+                {lowProfit && !isInvoice && (
                   <Alert className="border-orange-200 bg-orange-50 py-2">
                     <AlertTriangle className="h-4 w-4 text-orange-600" />
                     <AlertDescription className="text-xs text-orange-700">
@@ -368,9 +582,12 @@ export default function QuoteDetail() {
                   </div>
                   <Separator />
                   <div className="flex justify-between text-base font-bold">
-                    <span>Final Price</span>
+                    <span>{isInvoice ? "Amount Due" : "Final Price"}</span>
                     <span className="text-primary">{formatCurrency(parseFloat(String(quote.finalPrice)))}</span>
                   </div>
+                  {isInvoice && (quote as any).dueDate && (
+                    <p className="text-xs text-red-600">Due: {formatDate(String((quote as any).dueDate))}</p>
+                  )}
                 </div>
                 <div className="bg-muted/60 rounded-md p-3 text-sm space-y-1">
                   <div className="flex justify-between">
@@ -385,6 +602,31 @@ export default function QuoteDetail() {
                     <p className="text-xs text-muted-foreground pt-1">{toolCount} tool(s) excluded from price</p>
                   )}
                 </div>
+                {publicLinkId && (
+                  <div className="text-xs text-muted-foreground space-y-1">
+                    <p className="flex items-center gap-1.5"><CheckCircle className="h-3 w-3 text-green-500" />Link sent to client</p>
+                    {(quote as any).viewedAt && <p>Viewed: {formatDate(String((quote as any).viewedAt))}</p>}
+                  </div>
+                )}
+                <Button
+                  className="w-full text-green-700 border-green-200 hover:bg-green-50"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleWhatsAppShare}
+                  disabled={shareLoading}
+                >
+                  <Share2 className="h-4 w-4 mr-2" />Send via WhatsApp
+                </Button>
+                {isAccepted && !isInvoice && (
+                  <Button
+                    variant="outline"
+                    className="w-full text-purple-700 border-purple-200 hover:bg-purple-50"
+                    size="sm"
+                    onClick={() => setInvoiceOpen(true)}
+                  >
+                    <FileText className="h-4 w-4 mr-2" />Convert to Invoice
+                  </Button>
+                )}
                 <Link href={`/quotes/${quoteId}/design`}>
                   <Button variant="outline" className="w-full" size="sm">
                     <Palette className="h-4 w-4 mr-2" />Customize Design
@@ -426,6 +668,93 @@ export default function QuoteDetail() {
             <Button variant="outline" onClick={() => setDupOpen(false)}>Cancel</Button>
             <Button onClick={handleDuplicateConfirm} disabled={duplicateQuote.isPending}>
               {duplicateQuote.isPending ? "Duplicating..." : "Duplicate Quote"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Scope Builder Dialog */}
+      <Dialog open={scopeOpen} onOpenChange={setScopeOpen}>
+        <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Wand2 className="h-5 w-5 text-orange-500" />Smart Scope Builder
+            </DialogTitle>
+            <DialogDescription>Click sentences to add them to your scope. They will be appended to the Notes field.</DialogDescription>
+          </DialogHeader>
+          <div className="flex-1 overflow-y-auto space-y-4 py-2">
+            {Object.entries(SCOPE_SENTENCES).map(([category, sentences]) => (
+              <div key={category}>
+                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{category}</h4>
+                <div className="space-y-1.5">
+                  {sentences.map(s => (
+                    <button
+                      key={s}
+                      onClick={() => addScopeSentence(s)}
+                      disabled={scopeText.includes(s)}
+                      className={`w-full text-left text-sm px-3 py-2 rounded-md border transition ${
+                        scopeText.includes(s)
+                          ? "bg-green-50 border-green-200 text-green-700 cursor-default"
+                          : "border-gray-200 hover:border-orange-300 hover:bg-orange-50 text-gray-700"
+                      }`}
+                    >
+                      {scopeText.includes(s) ? "✓ " : "+ "}{s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+            {scopeText && (
+              <div>
+                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Preview</h4>
+                <Textarea
+                  value={scopeText}
+                  onChange={e => setScopeText(e.target.value)}
+                  rows={5}
+                  className="text-sm font-mono"
+                />
+              </div>
+            )}
+          </div>
+          <DialogFooter className="mt-2">
+            <Button variant="outline" onClick={() => setScopeOpen(false)}>Cancel</Button>
+            <Button onClick={handleScopeConfirm} disabled={!scopeText || updateQuote.isPending}>
+              <ClipboardList className="h-4 w-4 mr-2" />
+              Save to Notes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Convert to Invoice Dialog */}
+      <Dialog open={invoiceOpen} onOpenChange={setInvoiceOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileText className="h-5 w-5 text-purple-600" />Convert to Invoice
+            </DialogTitle>
+            <DialogDescription>
+              This will generate an invoice number (INV-XXXX) from this accepted quote.
+              The original quote data is preserved.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1.5 py-2">
+            <Label htmlFor="due-date">Payment Due Date (optional)</Label>
+            <Input
+              id="due-date"
+              type="date"
+              value={dueDate}
+              onChange={e => setDueDate(e.target.value)}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setInvoiceOpen(false)}>Cancel</Button>
+            <Button
+              onClick={handleConvertToInvoice}
+              disabled={convertToInvoice.isPending}
+              className="bg-purple-700 hover:bg-purple-800"
+            >
+              {convertToInvoice.isPending ? "Converting..." : "Convert to Invoice"}
             </Button>
           </DialogFooter>
         </DialogContent>

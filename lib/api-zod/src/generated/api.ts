@@ -379,6 +379,14 @@ export const ListQuotesResponseItem = zod.object({
   vatAmount: zod.number(),
   finalPrice: zod.number(),
   estimatedDays: zod.number(),
+  publicLinkId: zod.string().nullish(),
+  sentAt: zod.string().nullish(),
+  viewedAt: zod.string().nullish(),
+  acceptedAt: zod.string().nullish(),
+  acceptedByName: zod.string().nullish(),
+  signatureData: zod.string().nullish(),
+  invoiceNumber: zod.string().nullish(),
+  dueDate: zod.string().nullish(),
   createdAt: zod.string(),
   updatedAt: zod.string(),
 });
@@ -423,6 +431,14 @@ export const GetQuoteResponse = zod.object({
   vatAmount: zod.number(),
   finalPrice: zod.number(),
   estimatedDays: zod.number(),
+  publicLinkId: zod.string().nullish(),
+  sentAt: zod.string().nullish(),
+  viewedAt: zod.string().nullish(),
+  acceptedAt: zod.string().nullish(),
+  acceptedByName: zod.string().nullish(),
+  signatureData: zod.string().nullish(),
+  invoiceNumber: zod.string().nullish(),
+  dueDate: zod.string().nullish(),
   createdAt: zod.string(),
   updatedAt: zod.string(),
   items: zod.array(
@@ -484,6 +500,14 @@ export const UpdateQuoteResponse = zod.object({
   vatAmount: zod.number(),
   finalPrice: zod.number(),
   estimatedDays: zod.number(),
+  publicLinkId: zod.string().nullish(),
+  sentAt: zod.string().nullish(),
+  viewedAt: zod.string().nullish(),
+  acceptedAt: zod.string().nullish(),
+  acceptedByName: zod.string().nullish(),
+  signatureData: zod.string().nullish(),
+  invoiceNumber: zod.string().nullish(),
+  dueDate: zod.string().nullish(),
   createdAt: zod.string(),
   updatedAt: zod.string(),
   items: zod.array(
@@ -520,6 +544,175 @@ export const DeleteQuoteParams = zod.object({
  */
 export const DuplicateQuoteParams = zod.object({
   id: zod.coerce.number(),
+});
+
+/**
+ * @summary Generate a public share link and mark as sent
+ */
+export const ShareQuoteParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ShareQuoteResponse = zod.object({
+  publicLinkId: zod.string(),
+  shareUrl: zod.string(),
+  sentAt: zod.string(),
+});
+
+/**
+ * @summary Convert an accepted quote to an invoice
+ */
+export const ConvertToInvoiceParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ConvertToInvoiceBody = zod.object({
+  dueDate: zod.string().optional(),
+});
+
+export const ConvertToInvoiceResponse = zod.object({
+  id: zod.number(),
+  quoteNumber: zod.string(),
+  clientName: zod.string(),
+  zone: zod.string(),
+  areaSqm: zod.number(),
+  packageId: zod.number().nullable(),
+  status: zod.enum(["draft", "sent", "accepted", "rejected"]),
+  discountPercent: zod.number(),
+  difficultyFactor: zod.number(),
+  profitMargin: zod.number(),
+  notes: zod.string().nullable(),
+  totalMaterialCost: zod.number(),
+  totalLaborCost: zod.number(),
+  subtotal: zod.number(),
+  vatAmount: zod.number(),
+  finalPrice: zod.number(),
+  estimatedDays: zod.number(),
+  publicLinkId: zod.string().nullish(),
+  sentAt: zod.string().nullish(),
+  viewedAt: zod.string().nullish(),
+  acceptedAt: zod.string().nullish(),
+  acceptedByName: zod.string().nullish(),
+  signatureData: zod.string().nullish(),
+  invoiceNumber: zod.string().nullish(),
+  dueDate: zod.string().nullish(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+  items: zod.array(
+    zod.object({
+      id: zod.number(),
+      quoteId: zod.number(),
+      itemId: zod.number(),
+      description: zod.string(),
+      unitType: zod.enum(["per_m2", "fixed"]),
+      itemType: zod.enum(["Material", "Labor", "Tool"]),
+      phase: zod.string().nullable(),
+      quantity: zod.number(),
+      materialRate: zod.number(),
+      laborRate: zod.number(),
+      productivityRate: zod.number(),
+      materialCost: zod.number(),
+      laborCost: zod.number(),
+      totalCost: zod.number(),
+      durationDays: zod.number(),
+      sortOrder: zod.number(),
+    }),
+  ),
+});
+
+/**
+ * @summary Get quote by public link ID (no auth)
+ */
+export const GetPublicQuoteParams = zod.object({
+  publicLinkId: zod.coerce.string(),
+});
+
+export const GetPublicQuoteResponse = zod.object({
+  quote: zod.object({
+    id: zod.number(),
+    quoteNumber: zod.string(),
+    clientName: zod.string(),
+    zone: zod.string(),
+    areaSqm: zod.number(),
+    packageId: zod.number().nullable(),
+    status: zod.enum(["draft", "sent", "accepted", "rejected"]),
+    discountPercent: zod.number(),
+    difficultyFactor: zod.number(),
+    profitMargin: zod.number(),
+    notes: zod.string().nullable(),
+    totalMaterialCost: zod.number(),
+    totalLaborCost: zod.number(),
+    subtotal: zod.number(),
+    vatAmount: zod.number(),
+    finalPrice: zod.number(),
+    estimatedDays: zod.number(),
+    publicLinkId: zod.string().nullish(),
+    sentAt: zod.string().nullish(),
+    viewedAt: zod.string().nullish(),
+    acceptedAt: zod.string().nullish(),
+    acceptedByName: zod.string().nullish(),
+    signatureData: zod.string().nullish(),
+    invoiceNumber: zod.string().nullish(),
+    dueDate: zod.string().nullish(),
+    createdAt: zod.string(),
+    updatedAt: zod.string(),
+    items: zod.array(
+      zod.object({
+        id: zod.number(),
+        quoteId: zod.number(),
+        itemId: zod.number(),
+        description: zod.string(),
+        unitType: zod.enum(["per_m2", "fixed"]),
+        itemType: zod.enum(["Material", "Labor", "Tool"]),
+        phase: zod.string().nullable(),
+        quantity: zod.number(),
+        materialRate: zod.number(),
+        laborRate: zod.number(),
+        productivityRate: zod.number(),
+        materialCost: zod.number(),
+        laborCost: zod.number(),
+        totalCost: zod.number(),
+        durationDays: zod.number(),
+        sortOrder: zod.number(),
+      }),
+    ),
+  }),
+  company: zod.object({
+    companyName: zod.string(),
+    tagline: zod.string(),
+    phone: zod.string().nullish(),
+    email: zod.string().nullish(),
+    address: zod.string().nullish(),
+    vatNumber: zod.string().nullish(),
+    logoUrl: zod.string().nullish(),
+    quoteValidityDays: zod.number(),
+    paymentTerms: zod.string(),
+    termsAndConditions: zod.string(),
+    quoteDesign: zod.string().nullish(),
+  }),
+});
+
+/**
+ * @summary Mark quote as viewed by client (no auth)
+ */
+export const MarkQuoteViewedParams = zod.object({
+  publicLinkId: zod.coerce.string(),
+});
+
+/**
+ * @summary Accept quote with e-signature (no auth)
+ */
+export const AcceptPublicQuoteParams = zod.object({
+  publicLinkId: zod.coerce.string(),
+});
+
+export const AcceptPublicQuoteBody = zod.object({
+  acceptedByName: zod.string(),
+  signatureData: zod.string(),
+});
+
+export const AcceptPublicQuoteResponse = zod.object({
+  success: zod.boolean(),
 });
 
 /**

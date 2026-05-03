@@ -9,6 +9,12 @@ export function coerceDate(v: unknown): string {
   return String(v);
 }
 
+export function coerceDateOrNull(v: unknown): string | null {
+  if (v === null || v === undefined) return null;
+  if (v instanceof Date) return v.toISOString();
+  return String(v);
+}
+
 export function serializeItem(item: Record<string, unknown>) {
   return {
     ...item,
@@ -42,6 +48,14 @@ export function serializeQuote(quote: Record<string, unknown>) {
     vatAmount: coerceNum(quote.vatAmount),
     finalPrice: coerceNum(quote.finalPrice),
     estimatedDays: coerceNum(quote.estimatedDays),
+    publicLinkId: (quote.publicLinkId as string | null) ?? null,
+    sentAt: coerceDateOrNull(quote.sentAt),
+    viewedAt: coerceDateOrNull(quote.viewedAt),
+    acceptedAt: coerceDateOrNull(quote.acceptedAt),
+    acceptedByName: (quote.acceptedByName as string | null) ?? null,
+    signatureData: (quote.signatureData as string | null) ?? null,
+    invoiceNumber: (quote.invoiceNumber as string | null) ?? null,
+    dueDate: coerceDateOrNull(quote.dueDate),
     createdAt: coerceDate(quote.createdAt),
     updatedAt: coerceDate(quote.updatedAt),
   };

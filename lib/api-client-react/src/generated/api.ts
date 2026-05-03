@@ -17,9 +17,12 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AcceptPublicQuote200,
+  AcceptQuoteBody,
   AddPackageItemBody,
   AddQuoteItemBody,
   CompanySettings,
+  ConvertToInvoiceBody,
   CreateItemBody,
   CreatePackageBody,
   CreateQuoteBody,
@@ -29,10 +32,12 @@ import type {
   Package,
   PackageDetail,
   PackageItem,
+  PublicQuoteResponse,
   Quote,
   QuoteDetail,
   QuoteItem,
   RecentQuote,
+  ShareQuoteResponse,
   UpdateCompanySettingsBody,
   UpdateItemBody,
   UpdatePackageBody,
@@ -1862,6 +1867,439 @@ export const useDuplicateQuote = <
   TContext
 > => {
   return useMutation(getDuplicateQuoteMutationOptions(options));
+};
+
+/**
+ * @summary Generate a public share link and mark as sent
+ */
+export const getShareQuoteUrl = (id: number) => {
+  return `/api/quotes/${id}/share`;
+};
+
+export const shareQuote = async (
+  id: number,
+  options?: RequestInit,
+): Promise<ShareQuoteResponse> => {
+  return customFetch<ShareQuoteResponse>(getShareQuoteUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getShareQuoteMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof shareQuote>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof shareQuote>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["shareQuote"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof shareQuote>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return shareQuote(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ShareQuoteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof shareQuote>>
+>;
+
+export type ShareQuoteMutationError = ErrorType<void>;
+
+/**
+ * @summary Generate a public share link and mark as sent
+ */
+export const useShareQuote = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof shareQuote>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof shareQuote>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getShareQuoteMutationOptions(options));
+};
+
+/**
+ * @summary Convert an accepted quote to an invoice
+ */
+export const getConvertToInvoiceUrl = (id: number) => {
+  return `/api/quotes/${id}/convert-to-invoice`;
+};
+
+export const convertToInvoice = async (
+  id: number,
+  convertToInvoiceBody?: ConvertToInvoiceBody,
+  options?: RequestInit,
+): Promise<QuoteDetail> => {
+  return customFetch<QuoteDetail>(getConvertToInvoiceUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(convertToInvoiceBody),
+  });
+};
+
+export const getConvertToInvoiceMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof convertToInvoice>>,
+    TError,
+    { id: number; data: BodyType<ConvertToInvoiceBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof convertToInvoice>>,
+  TError,
+  { id: number; data: BodyType<ConvertToInvoiceBody> },
+  TContext
+> => {
+  const mutationKey = ["convertToInvoice"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof convertToInvoice>>,
+    { id: number; data: BodyType<ConvertToInvoiceBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return convertToInvoice(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ConvertToInvoiceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof convertToInvoice>>
+>;
+export type ConvertToInvoiceMutationBody = BodyType<ConvertToInvoiceBody>;
+export type ConvertToInvoiceMutationError = ErrorType<void>;
+
+/**
+ * @summary Convert an accepted quote to an invoice
+ */
+export const useConvertToInvoice = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof convertToInvoice>>,
+    TError,
+    { id: number; data: BodyType<ConvertToInvoiceBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof convertToInvoice>>,
+  TError,
+  { id: number; data: BodyType<ConvertToInvoiceBody> },
+  TContext
+> => {
+  return useMutation(getConvertToInvoiceMutationOptions(options));
+};
+
+/**
+ * @summary Get quote by public link ID (no auth)
+ */
+export const getGetPublicQuoteUrl = (publicLinkId: string) => {
+  return `/api/public/quotes/${publicLinkId}`;
+};
+
+export const getPublicQuote = async (
+  publicLinkId: string,
+  options?: RequestInit,
+): Promise<PublicQuoteResponse> => {
+  return customFetch<PublicQuoteResponse>(getGetPublicQuoteUrl(publicLinkId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPublicQuoteQueryKey = (publicLinkId: string) => {
+  return [`/api/public/quotes/${publicLinkId}`] as const;
+};
+
+export const getGetPublicQuoteQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPublicQuote>>,
+  TError = ErrorType<void>,
+>(
+  publicLinkId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPublicQuote>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetPublicQuoteQueryKey(publicLinkId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicQuote>>> = ({
+    signal,
+  }) => getPublicQuote(publicLinkId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!publicLinkId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPublicQuote>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetPublicQuoteQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPublicQuote>>
+>;
+export type GetPublicQuoteQueryError = ErrorType<void>;
+
+/**
+ * @summary Get quote by public link ID (no auth)
+ */
+
+export function useGetPublicQuote<
+  TData = Awaited<ReturnType<typeof getPublicQuote>>,
+  TError = ErrorType<void>,
+>(
+  publicLinkId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPublicQuote>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetPublicQuoteQueryOptions(publicLinkId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Mark quote as viewed by client (no auth)
+ */
+export const getMarkQuoteViewedUrl = (publicLinkId: string) => {
+  return `/api/public/quotes/${publicLinkId}/view`;
+};
+
+export const markQuoteViewed = async (
+  publicLinkId: string,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getMarkQuoteViewedUrl(publicLinkId), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getMarkQuoteViewedMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markQuoteViewed>>,
+    TError,
+    { publicLinkId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof markQuoteViewed>>,
+  TError,
+  { publicLinkId: string },
+  TContext
+> => {
+  const mutationKey = ["markQuoteViewed"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof markQuoteViewed>>,
+    { publicLinkId: string }
+  > = (props) => {
+    const { publicLinkId } = props ?? {};
+
+    return markQuoteViewed(publicLinkId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MarkQuoteViewedMutationResult = NonNullable<
+  Awaited<ReturnType<typeof markQuoteViewed>>
+>;
+
+export type MarkQuoteViewedMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Mark quote as viewed by client (no auth)
+ */
+export const useMarkQuoteViewed = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markQuoteViewed>>,
+    TError,
+    { publicLinkId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof markQuoteViewed>>,
+  TError,
+  { publicLinkId: string },
+  TContext
+> => {
+  return useMutation(getMarkQuoteViewedMutationOptions(options));
+};
+
+/**
+ * @summary Accept quote with e-signature (no auth)
+ */
+export const getAcceptPublicQuoteUrl = (publicLinkId: string) => {
+  return `/api/public/quotes/${publicLinkId}/accept`;
+};
+
+export const acceptPublicQuote = async (
+  publicLinkId: string,
+  acceptQuoteBody: AcceptQuoteBody,
+  options?: RequestInit,
+): Promise<AcceptPublicQuote200> => {
+  return customFetch<AcceptPublicQuote200>(
+    getAcceptPublicQuoteUrl(publicLinkId),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(acceptQuoteBody),
+    },
+  );
+};
+
+export const getAcceptPublicQuoteMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof acceptPublicQuote>>,
+    TError,
+    { publicLinkId: string; data: BodyType<AcceptQuoteBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof acceptPublicQuote>>,
+  TError,
+  { publicLinkId: string; data: BodyType<AcceptQuoteBody> },
+  TContext
+> => {
+  const mutationKey = ["acceptPublicQuote"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof acceptPublicQuote>>,
+    { publicLinkId: string; data: BodyType<AcceptQuoteBody> }
+  > = (props) => {
+    const { publicLinkId, data } = props ?? {};
+
+    return acceptPublicQuote(publicLinkId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AcceptPublicQuoteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof acceptPublicQuote>>
+>;
+export type AcceptPublicQuoteMutationBody = BodyType<AcceptQuoteBody>;
+export type AcceptPublicQuoteMutationError = ErrorType<void>;
+
+/**
+ * @summary Accept quote with e-signature (no auth)
+ */
+export const useAcceptPublicQuote = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof acceptPublicQuote>>,
+    TError,
+    { publicLinkId: string; data: BodyType<AcceptQuoteBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof acceptPublicQuote>>,
+  TError,
+  { publicLinkId: string; data: BodyType<AcceptQuoteBody> },
+  TContext
+> => {
+  return useMutation(getAcceptPublicQuoteMutationOptions(options));
 };
 
 /**

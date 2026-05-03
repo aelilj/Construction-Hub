@@ -218,6 +218,22 @@ export interface Quote {
   vatAmount: number;
   finalPrice: number;
   estimatedDays: number;
+  /** @nullable */
+  publicLinkId?: string | null;
+  /** @nullable */
+  sentAt?: string | null;
+  /** @nullable */
+  viewedAt?: string | null;
+  /** @nullable */
+  acceptedAt?: string | null;
+  /** @nullable */
+  acceptedByName?: string | null;
+  /** @nullable */
+  signatureData?: string | null;
+  /** @nullable */
+  invoiceNumber?: string | null;
+  /** @nullable */
+  dueDate?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -289,6 +305,22 @@ export interface QuoteDetail {
   vatAmount: number;
   finalPrice: number;
   estimatedDays: number;
+  /** @nullable */
+  publicLinkId?: string | null;
+  /** @nullable */
+  sentAt?: string | null;
+  /** @nullable */
+  viewedAt?: string | null;
+  /** @nullable */
+  acceptedAt?: string | null;
+  /** @nullable */
+  acceptedByName?: string | null;
+  /** @nullable */
+  signatureData?: string | null;
+  /** @nullable */
+  invoiceNumber?: string | null;
+  /** @nullable */
+  dueDate?: string | null;
   createdAt: string;
   updatedAt: string;
   items: QuoteItem[];
@@ -422,3 +454,47 @@ export interface UpdateCompanySettingsBody {
   /** @nullable */
   quoteDesign?: string | null;
 }
+
+export interface ShareQuoteResponse {
+  publicLinkId: string;
+  shareUrl: string;
+  sentAt: string;
+}
+
+export type PublicQuoteResponseCompany = {
+  companyName: string;
+  tagline: string;
+  /** @nullable */
+  phone?: string | null;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
+  vatNumber?: string | null;
+  /** @nullable */
+  logoUrl?: string | null;
+  quoteValidityDays: number;
+  paymentTerms: string;
+  termsAndConditions: string;
+  /** @nullable */
+  quoteDesign?: string | null;
+};
+
+export interface PublicQuoteResponse {
+  quote: QuoteDetail;
+  company: PublicQuoteResponseCompany;
+}
+
+export interface AcceptQuoteBody {
+  acceptedByName: string;
+  signatureData: string;
+}
+
+export interface ConvertToInvoiceBody {
+  dueDate?: string;
+}
+
+export type AcceptPublicQuote200 = {
+  success: boolean;
+};

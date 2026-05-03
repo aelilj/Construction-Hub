@@ -24,6 +24,8 @@ tags:
     description: Dashboard aggregates
   - name: settings
     description: Company profile and system configuration
+  - name: public
+    description: Unauthenticated client-facing endpoints
 
 paths:
   /healthz:
@@ -432,6 +434,123 @@ paths:
         "404":
           description: Not found
 
+  /quotes/{id}/share:
+    post:
+      operationId: shareQuote
+      tags: [quotes]
+      summary: Generate a public share link and mark as sent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Share link info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShareQuoteResponse"
+        "404":
+          description: Not found
+
+  /quotes/{id}/convert-to-invoice:
+    post:
+      operationId: convertToInvoice
+      tags: [quotes]
+      summary: Convert an accepted quote to an invoice
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConvertToInvoiceBody"
+      responses:
+        "200":
+          description: Quote updated as invoice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteDetail"
+        "404":
+          description: Not found
+
+  # ─── PUBLIC (no auth) ────────────────────────────────────────────────────────
+  /public/quotes/{publicLinkId}:
+    get:
+      operationId: getPublicQuote
+      tags: [public]
+      summary: Get quote by public link ID (no auth)
+      parameters:
+        - name: publicLinkId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Public quote with company info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicQuoteResponse"
+        "404":
+          description: Not found
+
+  /public/quotes/{publicLinkId}/view:
+    post:
+      operationId: markQuoteViewed
+      tags: [public]
+      summary: Mark quote as viewed by client (no auth)
+      parameters:
+        - name: publicLinkId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+
+  /public/quotes/{publicLinkId}/accept:
+    post:
+      operationId: acceptPublicQuote
+      tags: [public]
+      summary: Accept quote with e-signature (no auth)
+      parameters:
+        - name: publicLinkId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptQuoteBody"
+      responses:
+        "200":
+          description: Quote accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required:
+                  - success
+        "404":
+          description: Not found
+
   # ─── QUOTE ITEMS ─────────────────────────────────────────────────────────────
   /quotes/{quoteId}/items:
     get:
@@ -825,6 +944,22 @@ components:
           type: number
         estimatedDays:
           type: number
+        publicLinkId:
+          type: ["string", "null"]
+        sentAt:
+          type: ["string", "null"]
+        viewedAt:
+          type: ["string", "null"]
+        acceptedAt:
+          type: ["string", "null"]
+        acceptedByName:
+          type: ["string", "null"]
+        signatureData:
+          type: ["string", "null"]
+        invoiceNumber:
+          type: ["string", "null"]
+        dueDate:
+          type: ["string", "null"]
         createdAt:
           type: string
         updatedAt:
@@ -888,6 +1023,22 @@ components:
           type: number
         estimatedDays:
           type: number
+        publicLinkId:
+          type: ["string", "null"]
+        sentAt:
+          type: ["string", "null"]
+        viewedAt:
+          type: ["string", "null"]
+        acceptedAt:
+          type: ["string", "null"]
+        acceptedByName:
+          type: ["string", "null"]
+        signatureData:
+          type: ["string", "null"]
+        invoiceNumber:
+          type: ["string", "null"]
+        dueDate:
+          type: ["string", "null"]
         createdAt:
           type: string
         updatedAt:
@@ -1179,3 +1330,75 @@ components:
           type: string
         quoteDesign:
           type: ["string", "null"]
+
+    # ── Sharing & Public ───────────────────────────────────────────────────────
+    ShareQuoteResponse:
+      type: object
+      properties:
+        publicLinkId:
+          type: string
+        shareUrl:
+          type: string
+        sentAt:
+          type: string
+      required:
+        - publicLinkId
+        - shareUrl
+        - sentAt
+
+    PublicQuoteResponse:
+      type: object
+      properties:
+        quote:
+          $ref: "#/components/schemas/QuoteDetail"
+        company:
+          type: object
+          properties:
+            companyName:
+              type: string
+            tagline:
+              type: string
+            phone:
+              type: ["string", "null"]
+            email:
+              type: ["string", "null"]
+            address:
+              type: ["string", "null"]
+            vatNumber:
+              type: ["string", "null"]
+            logoUrl:
+              type: ["string", "null"]
+            quoteValidityDays:
+              type: integer
+            paymentTerms:
+              type: string
+            termsAndConditions:
+              type: string
+            quoteDesign:
+              type: ["string", "null"]
+          required:
+            - companyName
+            - tagline
+            - quoteValidityDays
+            - paymentTerms
+            - termsAndConditions
+      required:
+        - quote
+        - company
+
+    AcceptQuoteBody:
+      type: object
+      properties:
+        acceptedByName:
+          type: string
+        signatureData:
+          type: string
+      required:
+        - acceptedByName
+        - signatureData
+
+    ConvertToInvoiceBody:
+      type: object
+      properties:
+        dueDate:
+          type: string

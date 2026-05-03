@@ -409,4 +409,52 @@ router.delete("/quotes/:quoteId/items/:quoteItemId", async (req, res): Promise<v
   res.json(detail);
 });
 
+router.post("/quotes/:id/share", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+
+  const [quote] = await db.select().from(quotesTable).where(eq(quotesTable.id, id));
+  if (!quote) { res.status(404).json({ error: "Quote not found" }); return; }
+
+  let publicLinkId = quote.publicLinkId;
+  if (!publicLinkId) {
+    const { randomUUID } = await import("node:crypto");
+    publicLinkId = randomUUID();
+    await db.update(quotesTable).set({ publicLinkId, status: "sent", sentAt: new Date() }).where(eq(quotesTable.id, id));
+  } else if (!quote.sentAt) {
+    await db.update(quotesTable).set({ status: "sent", sentAt: new Date() }).where(eq(quotesTable.id, id));
+  }
+
+  const host = req.headers.host ?? "";
+  const protocol = req.headers["x-forwarded-proto"] ?? "https";
+  const shareUrl = `${protocol}://${host}/q/${publicLinkId}`;
+
+  res.json({ publicLinkId, shareUrl, sentAt: new Date().toISOString() });
+});
+
+router.post("/quotes/:id/convert-to-invoice", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+
+  const [quote] = await db.select().from(quotesTable).where(eq(quotesTable.id, id));
+  if (!quote) { res.status(404).json({ error: "Quote not found" }); return; }
+  if (quote.invoiceNumber) { res.status(400).json({ error: "Already converted to invoice" }); return; }
+
+  const allInvoices = await db.select({ inv: quotesTable.invoiceNumber }).from(quotesTable);
+  const invoiceCount = allInvoices.filter(r => r.inv !== null).length;
+  const invoiceNumber = `INV-${String(invoiceCount + 1).padStart(4, "0")}`;
+
+  const body = req.body as { dueDate?: string };
+  const dueDate = body.dueDate ? new Date(body.dueDate) : null;
+
+  await db.update(quotesTable).set({
+    invoiceNumber,
+    dueDate: dueDate ?? undefined,
+    status: "accepted",
+  }).where(eq(quotesTable.id, id));
+
+  const detail = await buildQuoteDetail(id);
+  res.json(detail);
+});
+
 export default router;

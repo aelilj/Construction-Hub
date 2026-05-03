@@ -6,10 +6,12 @@ import quotesRouter from "./quotes";
 import statsRouter from "./stats";
 import settingsRouter from "./settings";
 import userProfileRouter from "./userProfile";
+import publicRouter from "./public";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(publicRouter);
 router.use(itemsRouter);
 router.use(packagesRouter);
 router.use(quotesRouter);
