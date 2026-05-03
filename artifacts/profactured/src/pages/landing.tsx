@@ -15,7 +15,7 @@ export default function Landing() {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white flex flex-col" dir={dir}>
+    <div className="min-h-screen w-full bg-gray-950 text-white flex flex-col" dir={dir}>
       {/* Nav */}
       <header className="border-b border-gray-800 px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
