@@ -56,6 +56,17 @@ export function serializeQuote(quote: Record<string, unknown>) {
     signatureData: (quote.signatureData as string | null) ?? null,
     invoiceNumber: (quote.invoiceNumber as string | null) ?? null,
     dueDate: coerceDateOrNull(quote.dueDate),
+    // Payment tracking
+    paymentStatus: (quote.paymentStatus as string | null) ?? "none",
+    paymentAmountRequested: quote.paymentAmountRequested != null ? coerceNum(quote.paymentAmountRequested) : null,
+    paymentRequestedAt: coerceDateOrNull(quote.paymentRequestedAt),
+    // Tier pricing
+    selectedTierPrice: quote.selectedTierPrice != null ? coerceNum(quote.selectedTierPrice) : null,
+    finalAcceptedAmount: quote.finalAcceptedAmount != null ? coerceNum(quote.finalAcceptedAmount) : null,
+    // Follow-up tracking
+    followUpSentAt: coerceDateOrNull(quote.followUpSentAt),
+    lastMessageType: (quote.lastMessageType as string | null) ?? null,
+    viewCount: (quote.viewCount as number | null) ?? 0,
     createdAt: coerceDate(quote.createdAt),
     updatedAt: coerceDate(quote.updatedAt),
   };

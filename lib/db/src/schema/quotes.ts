@@ -32,6 +32,17 @@ export const quotesTable = pgTable("quotes", {
   signatureData: text("signature_data"),
   invoiceNumber: text("invoice_number"),
   dueDate: timestamp("due_date", { withTimezone: true }),
+  // Payment tracking
+  paymentStatus: text("payment_status").default("none"),
+  paymentAmountRequested: numeric("payment_amount_requested", { precision: 14, scale: 4 }),
+  paymentRequestedAt: timestamp("payment_requested_at", { withTimezone: true }),
+  // Tier pricing (stored on acceptance)
+  selectedTierPrice: numeric("selected_tier_price", { precision: 14, scale: 4 }),
+  finalAcceptedAmount: numeric("final_accepted_amount", { precision: 14, scale: 4 }),
+  // Follow-up tracking
+  followUpSentAt: timestamp("follow_up_sent_at", { withTimezone: true }),
+  lastMessageType: text("last_message_type"),
+  viewCount: integer("view_count").default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

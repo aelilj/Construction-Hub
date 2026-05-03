@@ -3,15 +3,34 @@ import { AppLayout } from "@/components/layout/app-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
-import { FileText, DollarSign, Box, TrendingUp } from "lucide-react";
+import { FileText, DollarSign, Box, TrendingUp, Building2, Receipt } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n";
+import { useEffect, useState } from "react";
 
 export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useGetDashboardStats();
   const { data: recentQuotes, isLoading: recentQuotesLoading } = useGetRecentQuotes();
   const { t } = useI18n();
+
+  const [activeProjects, setActiveProjects] = useState(0);
+  const [pendingInvoices, setPendingInvoices] = useState(0);
+
+  useEffect(() => {
+    fetch("/api/projects")
+      .then(r => r.json())
+      .then((projects: Array<{ status: string }>) => {
+        setActiveProjects(projects.filter(p => p.status === "in_progress").length);
+      })
+      .catch(() => {});
+    fetch("/api/quotes")
+      .then(r => r.json())
+      .then((quotes: Array<{ invoiceNumber: string | null; paymentStatus: string | null }>) => {
+        setPendingInvoices(quotes.filter(q => q.invoiceNumber && q.paymentStatus !== "paid").length);
+      })
+      .catch(() => {});
+  }, []);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -36,8 +55,8 @@ export default function Dashboard() {
           <h2 className="text-3xl font-bold tracking-tight">{t("dashboard_command_center")}</h2>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Card>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <Card className="xl:col-span-1">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">{t("dashboard_pipeline_value")}</CardTitle>
               <DollarSign className="h-4 w-4 text-muted-foreground" />
@@ -48,7 +67,7 @@ export default function Dashboard() {
               )}
             </CardContent>
           </Card>
-          <Card>
+          <Card className="xl:col-span-1">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">{t("dashboard_accepted_revenue")}</CardTitle>
               <TrendingUp className="h-4 w-4 text-muted-foreground" />
@@ -59,7 +78,7 @@ export default function Dashboard() {
               )}
             </CardContent>
           </Card>
-          <Card>
+          <Card className="xl:col-span-1">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">{t("dashboard_total_quotes")}</CardTitle>
               <FileText className="h-4 w-4 text-muted-foreground" />
@@ -70,7 +89,7 @@ export default function Dashboard() {
               )}
             </CardContent>
           </Card>
-          <Card>
+          <Card className="xl:col-span-1">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">{t("dashboard_catalogue")}</CardTitle>
               <Box className="h-4 w-4 text-muted-foreground" />
@@ -81,6 +100,30 @@ export default function Dashboard() {
               )}
             </CardContent>
           </Card>
+          <Link href="/projects">
+            <Card className="xl:col-span-1 cursor-pointer hover:shadow-md transition-shadow">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Active Projects</CardTitle>
+                <Building2 className="h-4 w-4 text-blue-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-blue-600">{activeProjects}</div>
+                <p className="text-xs text-muted-foreground mt-0.5">In progress</p>
+              </CardContent>
+            </Card>
+          </Link>
+          <Link href="/invoices">
+            <Card className="xl:col-span-1 cursor-pointer hover:shadow-md transition-shadow">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Pending Invoices</CardTitle>
+                <Receipt className="h-4 w-4 text-amber-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-amber-600">{pendingInvoices}</div>
+                <p className="text-xs text-muted-foreground mt-0.5">Awaiting payment</p>
+              </CardContent>
+            </Card>
+          </Link>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">

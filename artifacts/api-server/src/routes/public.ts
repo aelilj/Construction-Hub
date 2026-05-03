@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, quotesTable, quoteItemsTable } from "@workspace/db";
 import { companySettingsTable } from "@workspace/db";
 import { AcceptPublicQuoteBody } from "@workspace/api-zod";
+import { sql } from "drizzle-orm";
 import { serializeQuoteDetail } from "../lib/coerce";
 
 const router: IRouter = Router();
@@ -105,15 +106,18 @@ router.post("/public/quotes/:publicLinkId/accept", async (req, res): Promise<voi
     return;
   }
 
-  await db
-    .update(quotesTable)
-    .set({
-      status: "accepted",
-      acceptedAt: new Date(),
-      acceptedByName: parsed.data.acceptedByName,
-      signatureData: parsed.data.signatureData ?? null,
-    })
-    .where(eq(quotesTable.publicLinkId, publicLinkId));
+  const extBody = req.body as { selectedTierPrice?: number; finalAcceptedAmount?: number };
+
+  await db.execute(sql`
+    UPDATE quotes SET
+      status = 'accepted',
+      accepted_at = NOW(),
+      accepted_by_name = ${parsed.data.acceptedByName},
+      signature_data = ${parsed.data.signatureData ?? null},
+      selected_tier_price = ${extBody.selectedTierPrice ?? null},
+      final_accepted_amount = ${extBody.finalAcceptedAmount ?? null}
+    WHERE public_link_id = ${publicLinkId}
+  `);
 
   res.json({ success: true, selectedTier });
 });

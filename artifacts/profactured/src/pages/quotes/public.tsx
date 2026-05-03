@@ -286,7 +286,13 @@ export default function PublicQuotePage() {
       const r = await fetch(`/api/public/quotes/${publicLinkId}/accept`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ acceptedByName: signerName.trim(), signatureData, selectedTier }),
+        body: JSON.stringify({
+          acceptedByName: signerName.trim(),
+          signatureData,
+          selectedTier,
+          selectedTierPrice: currentTierPrice,
+          finalAcceptedAmount: grandTotal,
+        }),
       });
       if (r.ok) {
         setAccepted(true);

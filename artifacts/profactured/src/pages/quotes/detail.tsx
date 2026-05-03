@@ -16,7 +16,7 @@ import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, Copy, Trash2, Plus, Printer, AlertTriangle, Palette, Share2, FileText, Wand2, CheckCircle, ClipboardList } from "lucide-react";
+import { ArrowLeft, Copy, Trash2, Plus, Printer, AlertTriangle, Palette, Share2, FileText, Wand2, CheckCircle, ClipboardList, MessageCircle, Flame, Clock, Eye, Zap, DollarSign } from "lucide-react";
 import { Link, useParams, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -115,6 +115,9 @@ export default function QuoteDetail() {
   const [invoiceOpen, setInvoiceOpen] = useState(false);
   const [dueDate, setDueDate] = useState("");
 
+  // WhatsApp Follow-Up state
+  const [followUpLoading, setFollowUpLoading] = useState(false);
+
   const openDup = () => {
     if (!quote) return;
     setDupClientName(quote.clientName + " (Copy)");
@@ -212,6 +215,47 @@ export default function QuoteDetail() {
       toast({ title: "Failed to generate share link", variant: "destructive" });
     } finally {
       setShareLoading(false);
+    }
+  };
+
+  const handleFollowUp = async (messageType: "24h" | "3day" | "final") => {
+    if (!quote) return;
+    setFollowUpLoading(true);
+    try {
+      const r = await fetch(`/api/quotes/${quoteId}/follow-up`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messageType }),
+      });
+      const data = await r.json();
+      const msg = encodeURIComponent(data.message);
+      window.open(`https://wa.me/?text=${msg}`, "_blank");
+      invalidate();
+      toast({ title: `Follow-up message sent via WhatsApp` });
+    } catch {
+      toast({ title: "Failed to send follow-up", variant: "destructive" });
+    } finally {
+      setFollowUpLoading(false);
+    }
+  };
+
+  const handleRequestPayment = async () => {
+    if (!quote) return;
+    const amount = parseFloat(String(quote.finalPrice));
+    try {
+      await fetch(`/api/quotes/${quoteId}/payment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paymentStatus: "pending", paymentAmountRequested: amount }),
+      });
+      invalidate();
+      const msg = encodeURIComponent(
+        `Hello 👋\n\nYour quote ${quote.quoteNumber} for ${quote.clientName} has been accepted.\n\nTo proceed, we kindly request the advance payment of: ﷼${amount.toLocaleString("en-SA", { minimumFractionDigits: 2 })}\n\nThank you!`
+      );
+      window.open(`https://wa.me/?text=${msg}`, "_blank");
+      toast({ title: "Payment request sent via WhatsApp" });
+    } catch {
+      toast({ title: "Failed to request payment", variant: "destructive" });
     }
   };
 
@@ -513,6 +557,92 @@ export default function QuoteDetail() {
                 )}
               </CardContent>
             </Card>
+
+            {/* WhatsApp Follow-Up Panel */}
+            {publicLinkId && (
+              (() => {
+                const sentAt = (quote as any).sentAt as string | null;
+                const viewedAt = (quote as any).viewedAt as string | null;
+                const acceptedAt = (quote as any).acceptedAt as string | null;
+                const followUpSentAt = (quote as any).followUpSentAt as string | null;
+                const lastMessageType = (quote as any).lastMessageType as string | null;
+                const daysSinceSent = sentAt ? Math.floor((Date.now() - new Date(sentAt).getTime()) / 86400000) : null;
+                const isViewed = !!viewedAt;
+
+                let leadLabel = "Cold";
+                let leadColor = "text-blue-600 bg-blue-50 border-blue-200";
+                let LeadIcon = Clock;
+                if (isAccepted) { leadLabel = "Accepted"; leadColor = "text-green-600 bg-green-50 border-green-200"; LeadIcon = CheckCircle; }
+                else if (isViewed && daysSinceSent !== null && daysSinceSent <= 1) { leadLabel = "Hot"; leadColor = "text-red-600 bg-red-50 border-red-200"; LeadIcon = Flame; }
+                else if (isViewed) { leadLabel = "Engaged"; leadColor = "text-amber-600 bg-amber-50 border-amber-200"; LeadIcon = Eye; }
+                else if (daysSinceSent !== null && daysSinceSent <= 1) { leadLabel = "New"; leadColor = "text-purple-600 bg-purple-50 border-purple-200"; LeadIcon = Zap; }
+
+                return (
+                  <Card className="border-green-200">
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <CardTitle className="text-base flex items-center gap-2">
+                          <MessageCircle className="h-4 w-4 text-green-600" />WhatsApp Follow-Up Panel
+                        </CardTitle>
+                        <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${leadColor}`}>
+                          <LeadIcon className="h-3 w-3" />{leadLabel}
+                        </span>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {/* Timeline */}
+                      <div className="space-y-1.5 text-xs text-muted-foreground">
+                        {sentAt && <p className="flex items-center gap-2"><CheckCircle className="h-3 w-3 text-green-500 shrink-0" />Sent to client · {formatDate(sentAt)}</p>}
+                        {viewedAt && <p className="flex items-center gap-2"><Eye className="h-3 w-3 text-blue-500 shrink-0" />Quote viewed · {formatDate(viewedAt)}</p>}
+                        {followUpSentAt && <p className="flex items-center gap-2"><MessageCircle className="h-3 w-3 text-amber-500 shrink-0" />Follow-up sent ({lastMessageType}) · {formatDate(followUpSentAt)}</p>}
+                        {acceptedAt && <p className="flex items-center gap-2"><CheckCircle className="h-3 w-3 text-emerald-600 shrink-0" />Accepted by client · {formatDate(acceptedAt)}</p>}
+                        {!sentAt && !viewedAt && !acceptedAt && <p className="italic">No activity tracked yet.</p>}
+                      </div>
+
+                      {/* Follow-up buttons */}
+                      {!isAccepted && (
+                        <div className="space-y-2">
+                          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Send Follow-Up Message</p>
+                          <div className="grid grid-cols-3 gap-2">
+                            {([
+                              { type: "24h" as const, label: "24h Follow-Up", icon: Zap },
+                              { type: "3day" as const, label: "3-Day Nudge", icon: Clock },
+                              { type: "final" as const, label: "Final Reminder", icon: Flame },
+                            ] as const).map(({ type, label, icon: Icon }) => (
+                              <button
+                                key={type}
+                                onClick={() => handleFollowUp(type)}
+                                disabled={followUpLoading}
+                                className="flex flex-col items-center gap-1.5 p-2.5 text-xs rounded-lg border border-green-200 hover:bg-green-50 text-green-700 transition disabled:opacity-50"
+                              >
+                                <Icon className="h-4 w-4" />
+                                <span className="text-center leading-tight">{label}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Request First Payment — shown on accepted, non-invoice quotes */}
+                      {isAccepted && !isInvoice && (
+                        <div className="space-y-2 pt-1">
+                          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Request Advance Payment</p>
+                          <button
+                            onClick={handleRequestPayment}
+                            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-green-700 hover:bg-green-800 text-white text-sm font-medium transition"
+                          >
+                            <DollarSign className="h-4 w-4" />Request First Payment via WhatsApp
+                          </button>
+                          <p className="text-xs text-muted-foreground text-center">
+                            Sends a WhatsApp message requesting {formatCurrency(parseFloat(String(quote.finalPrice)))} advance
+                          </p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })()
+            )}
 
             {/* E-Signature display */}
             {isAccepted && acceptedByName && (

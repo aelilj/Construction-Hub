@@ -16,6 +16,10 @@ import QuoteDetail from "@/pages/quotes/detail";
 import QuotePrint from "@/pages/quotes/print";
 import QuoteDesign from "@/pages/quotes/design";
 import PublicQuotePage from "@/pages/quotes/public";
+import InvoicesList from "@/pages/invoices/list";
+import InvoiceDetail from "@/pages/invoices/detail";
+import ProjectsList from "@/pages/projects/list";
+import ProjectDetail from "@/pages/projects/detail";
 import PackagesList from "@/pages/packages/list";
 import PackageDetail from "@/pages/packages/detail";
 import ItemsList from "@/pages/items/list";
@@ -297,6 +301,18 @@ function AppRoutes() {
                 </Route>
                 <Route path="/settings">
                   {() => <ProtectedPage><SettingsPage /></ProtectedPage>}
+                </Route>
+                <Route path="/invoices">
+                  {() => <ProtectedPage><InvoicesList /></ProtectedPage>}
+                </Route>
+                <Route path="/invoices/:id">
+                  {() => <ProtectedPage><InvoiceDetail /></ProtectedPage>}
+                </Route>
+                <Route path="/projects">
+                  {() => <ProtectedPage><ProjectsList /></ProtectedPage>}
+                </Route>
+                <Route path="/projects/:id">
+                  {() => <ProtectedPage><ProjectDetail /></ProtectedPage>}
                 </Route>
                 <Route path="/q/:publicLinkId">
                   {() => <PublicQuotePage />}

@@ -3,7 +3,7 @@ import {
   SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton,
 } from "@/components/ui/sidebar";
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, FileText, Package, Box, Layers, Settings, LogOut } from "lucide-react";
+import { LayoutDashboard, FileText, Package, Box, Layers, Settings, LogOut, Building2, Receipt } from "lucide-react";
 import { useClerk, useUser } from "@clerk/react";
 import { useI18n } from "@/lib/i18n";
 import React from "react";
@@ -16,11 +16,13 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const { t, lang, setLang, dir } = useI18n();
 
   const navigation = [
-    { nameKey: "nav_dashboard" as const, href: "/dashboard", icon: LayoutDashboard },
-    { nameKey: "nav_quotes" as const, href: "/quotes", icon: FileText },
-    { nameKey: "nav_packages" as const, href: "/packages", icon: Package },
-    { nameKey: "nav_systems" as const, href: "/systems", icon: Layers },
-    { nameKey: "nav_items" as const, href: "/items", icon: Box },
+    { name: t("nav_dashboard"), href: "/dashboard", icon: LayoutDashboard },
+    { name: t("nav_quotes"),    href: "/quotes",    icon: FileText },
+    { name: "Invoices",         href: "/invoices",  icon: Receipt },
+    { name: "Projects",         href: "/projects",  icon: Building2 },
+    { name: t("nav_packages"),  href: "/packages",  icon: Package },
+    { name: t("nav_systems"),   href: "/systems",   icon: Layers },
+    { name: t("nav_items"),     href: "/items",     icon: Box },
   ];
 
   const isActive = (href: string) =>
@@ -43,11 +45,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <SidebarGroupContent>
               <SidebarMenu>
                 {navigation.map((item) => (
-                  <SidebarMenuItem key={item.nameKey}>
-                    <SidebarMenuButton asChild isActive={isActive(item.href)} tooltip={t(item.nameKey)}>
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton asChild isActive={isActive(item.href)} tooltip={item.name}>
                       <Link href={item.href} className="flex items-center gap-3">
                         <item.icon className="h-4 w-4" />
-                        <span>{t(item.nameKey)}</span>
+                        <span>{item.name}</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

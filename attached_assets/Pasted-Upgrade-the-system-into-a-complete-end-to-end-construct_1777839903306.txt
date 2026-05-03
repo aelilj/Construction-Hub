@@ -1,0 +1,262 @@
+Upgrade the system into a complete end-to-end construction business management platform covering quoting, pricing tiers, WhatsApp follow-ups, invoicing, payments, and project tracking.
+
+⸻
+
+1. CRITICAL FIX: Pricing Tier Must Update Correctly (BUG FIX)
+
+ISSUE:
+
+When the client selects a pricing tier (Basic / Standard / Premium), the displayed total does NOT update correctly on the public quote page.
+
+⸻
+
+REQUIREMENTS:
+
+* The total price MUST update in real-time when:
+    * Basic is selected
+    * Standard is selected
+    * Premium is selected
+    * Add-ons are selected/deselected
+
+⸻
+
+RULES:
+
+* Basic → reduces total price correctly
+* Standard → default price
+* Premium → increases total price correctly
+
+⸻
+
+UI REQUIREMENTS:
+
+* Updated total must always reflect:
+    * Selected tier price
+    * Selected add-ons
+* No stale or cached values allowed
+
+⸻
+
+2. STORE SELECTED PLAN ON ACCEPTANCE (CRITICAL)
+
+When a client accepts a quote, store:
+
+* selectedPricingTier (Basic / Standard / Premium)
+* selectedTierPrice (final price at time of acceptance)
+* selectedAddOns
+* finalAcceptedAmount
+
+This data must:
+
+* appear in admin dashboard
+* be linked to invoice and project automatically
+
+⸻
+
+3. WHATSAPP FOLLOW-UP SYSTEM (NEW CORE FEATURE)
+
+Add a dedicated section inside each quote:
+
+👉 WhatsApp Follow-Up Panel
+
+⸻
+
+3.1 Manual Follow-Up Buttons
+
+* Send Follow-Up (24h)
+* Send Follow-Up (3 Days)
+* Send Final Reminder
+
+⸻
+
+3.2 Message Templates
+
+24h Follow-Up:
+
+“Hello 👋 Just checking if you had a chance to review your quotation. Let me know if you need any changes.”
+
+3-Day Follow-Up:
+
+“Hi 👋 Following up on your quotation. I’m available if you’d like to adjust anything or proceed.”
+
+Final Reminder:
+
+“Hello 👋 Just a final follow-up. If you would like to proceed, I can prioritize your project scheduling.”
+
+⸻
+
+3.3 Smart Tracking
+
+Store:
+
+* sentAt
+* viewedAt
+* followUpSentAt
+* lastMessageType
+
+Show timeline inside quote page.
+
+⸻
+
+3.4 Lead Behavior Tagging
+
+Automatically mark:
+
+* Hot lead (multiple views)
+* Cold lead (no view after 24h)
+* Engaged lead (viewed + interacted)
+
+⸻
+
+4. REQUEST FIRST PAYMENT SYSTEM
+
+After quote acceptance, show:
+
+👉 “Request First Payment”
+
+Options:
+
+* Full payment
+* Deposit (e.g. 30%)
+
+Store:
+
+* paymentRequestedAt
+* paymentAmountRequested
+* paymentStatus:
+    * Pending
+    * Paid
+    * Overdue
+
+⸻
+
+5. INVOICE MANAGEMENT SYSTEM (NEW MODULE)
+
+Add sidebar section:
+
+📄 Invoices
+
+⸻
+
+Invoice List:
+
+* Invoice number
+* Client name
+* Linked quote
+* Amount
+* Status:
+    * Unpaid
+    * Partial
+    * Paid
+
+⸻
+
+Invoice Detail:
+
+* Full breakdown
+* Payment history
+* Edit invoice (only if not fully paid)
+* Send via WhatsApp
+* Mark as paid
+* Download PDF
+
+⸻
+
+6. PROJECT TRACKING SYSTEM (NEW CORE MODULE)
+
+Add sidebar section:
+
+🏗️ Projects
+
+⸻
+
+Auto-create project when:
+
+* Quote is accepted OR
+* Invoice is generated
+
+⸻
+
+Project Dashboard:
+
+Financial Tracking:
+
+* Total contract value
+* Amount paid
+* Remaining balance
+* Payment percentage
+
+⸻
+
+Progress Tracking:
+
+* Progress percentage (0–100%)
+* Status:
+    * Not started
+    * In progress
+    * On hold
+    * Completed
+
+⸻
+
+Milestones:
+
+* Preparation
+* Execution
+* Finishing
+* Handover
+
+⸻
+
+7. SYSTEM FLOW (CRITICAL LOGIC)
+
+Ensure strict workflow:
+
+Quote → Accepted → Invoice → Payment → Project
+
+Rules:
+
+* Invoice cannot exist without accepted quote
+* Project auto-created from accepted quote
+* Payments must link to invoice
+
+⸻
+
+8. DASHBOARD METRICS
+
+Add:
+
+* Active projects
+* Pending payments
+* Overdue invoices
+* Total revenue (paid vs unpaid)
+* Conversion rate
+
+⸻
+
+9. BUSINESS RULES
+
+* All pricing must be in Saudi Riyal (﷼)
+* Real-time pricing updates required
+* No mismatched quote vs acceptance values
+* All financial data must sync across modules
+
+⸻
+
+🔥 FINAL GOAL
+
+Turn system into a full operational business platform:
+
+Quote → Sales (WhatsApp) → Payment → Invoice → Project Execution → Tracking
+
+⸻
+
+💡 RESULT
+
+This system must function as:
+
+* Sales engine (WhatsApp follow-ups)
+* Dynamic pricing system (tiers + add-ons)
+* Invoice system
+* Payment system
+* Project management system

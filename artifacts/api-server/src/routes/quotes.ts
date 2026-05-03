@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, desc } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { db, quotesTable, quoteItemsTable, packageItemsTable, itemsTable } from "@workspace/db";
 import {
   CreateQuoteBody,
@@ -51,7 +52,7 @@ async function recalcAndSaveQuote(quoteId: number, discountPercent: number, diff
 
 router.get("/quotes", async (_req, res): Promise<void> => {
   const quotes = await db.select().from(quotesTable).orderBy(desc(quotesTable.createdAt));
-  res.json(ListQuotesResponse.parse(quotes.map(q => serializeQuote(q as never))));
+  res.json(quotes.map(q => serializeQuote(q as never)));
 });
 
 router.post("/quotes", async (req, res): Promise<void> => {
@@ -132,7 +133,7 @@ router.get("/quotes/:id", async (req, res): Promise<void> => {
     res.status(404).json({ error: "Quote not found" });
     return;
   }
-  res.json(GetQuoteResponse.parse(detail));
+  res.json(detail);
 });
 
 router.patch("/quotes/:id", async (req, res): Promise<void> => {
@@ -453,8 +454,63 @@ router.post("/quotes/:id/convert-to-invoice", async (req, res): Promise<void> =>
     status: "accepted",
   }).where(eq(quotesTable.id, id));
 
+  // Auto-create project if none exists
+  const existingProject = await db.execute(sql`SELECT id FROM projects WHERE quote_id = ${id} LIMIT 1`);
+  if (!(existingProject as any).rows.length) {
+    const pResult = await db.execute(sql`
+      INSERT INTO projects (quote_id, client_name, zone, contract_value)
+      VALUES (${id}, ${quote.clientName}, ${quote.zone}, ${parseFloat(String(quote.finalPrice))})
+      RETURNING id
+    `);
+    const projectId = (pResult as any).rows[0].id;
+    const milestones = ["Preparation", "Execution", "Finishing", "Handover"];
+    for (let i = 0; i < milestones.length; i++) {
+      await db.execute(sql`INSERT INTO project_milestones (project_id, name, sort_order) VALUES (${projectId}, ${milestones[i]}, ${i})`);
+    }
+  }
+
   const detail = await buildQuoteDetail(id);
   res.json(detail);
+});
+
+// POST /quotes/:id/payment — update payment status / amount
+router.post("/quotes/:id/payment", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+  const body = req.body as { paymentStatus?: string; paymentAmountRequested?: number };
+  await db.execute(sql`
+    UPDATE quotes SET
+      payment_status = COALESCE(${body.paymentStatus ?? null}, payment_status),
+      payment_amount_requested = COALESCE(${body.paymentAmountRequested ?? null}, payment_amount_requested),
+      updated_at = NOW()
+    WHERE id = ${id}
+  `);
+  if (body.paymentAmountRequested != null) {
+    await db.execute(sql`UPDATE quotes SET payment_requested_at = NOW() WHERE id = ${id}`);
+  }
+  const detail = await buildQuoteDetail(id);
+  res.json(detail);
+});
+
+// POST /quotes/:id/follow-up — return a WhatsApp message template + record follow-up
+router.post("/quotes/:id/follow-up", async (req, res): Promise<void> => {
+  const id = parseInt(req.params.id, 10);
+  const body = req.body as { messageType: "24h" | "3day" | "final"; clientName?: string; quoteNumber?: string };
+
+  const templates: Record<string, string> = {
+    "24h": `Hello 👋 Just checking if you had a chance to review your quotation. Let me know if you need any changes.`,
+    "3day": `Hi 👋 Following up on your quotation. I'm available if you'd like to adjust anything or proceed.`,
+    "final": `Hello 👋 Just a final follow-up. If you would like to proceed, I can prioritize your project scheduling.`,
+  };
+
+  const message = templates[body.messageType] ?? templates["24h"];
+
+  await db.execute(sql`
+    UPDATE quotes SET follow_up_sent_at = NOW(), last_message_type = ${body.messageType}, updated_at = NOW()
+    WHERE id = ${id}
+  `);
+
+  res.json({ message, messageType: body.messageType, sentAt: new Date().toISOString() });
 });
 
 export default router;

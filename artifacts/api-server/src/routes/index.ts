@@ -7,6 +7,7 @@ import statsRouter from "./stats";
 import settingsRouter from "./settings";
 import userProfileRouter from "./userProfile";
 import publicRouter from "./public";
+import projectsRouter from "./projects";
 
 const router: IRouter = Router();
 
@@ -18,5 +19,6 @@ router.use(quotesRouter);
 router.use(statsRouter);
 router.use(settingsRouter);
 router.use(userProfileRouter);
+router.use(projectsRouter);
 
 export default router;
