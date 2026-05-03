@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, Printer, Eye, EyeOff } from "lucide-react";
 import { useParams, Link } from "wouter";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { ProFacturedWordmark } from "@/components/profactured-wordmark";
 
 const statusLabel: Record<string, string> = {
   draft: "DRAFT",
@@ -163,11 +164,10 @@ export default function QuotePrint() {
           {/* ══ HEADER ══ */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "20px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              <img
-                src={logoUrl || "/company-logo.png"}
-                alt="Logo"
-                style={{ height: "90px", width: "auto", objectFit: "contain" }}
-              />
+              {logoUrl
+                ? <img src={logoUrl} alt="Logo" style={{ height: "90px", width: "auto", objectFit: "contain" }} />
+                : <ProFacturedWordmark style={{ fontSize: "36px" }} />
+              }
               <div>
                 <div style={{ fontSize: "20px", fontWeight: 800, color: dark, lineHeight: 1.1 }}>{companyName}</div>
                 <div style={{ fontSize: "11px", color: muted, marginTop: "2px" }}>{tagline}</div>

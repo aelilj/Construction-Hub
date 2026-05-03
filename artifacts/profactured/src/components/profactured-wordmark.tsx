@@ -4,29 +4,31 @@
  * The "t" in Factured is replaced by a hammer: dark head + red handle.
  */
 
+import React from "react";
+
 interface Props {
   className?: string;
-  light?: boolean; // true = white text for dark backgrounds
+  style?: React.CSSProperties;
+  light?: boolean;
 }
 
-export function ProFacturedWordmark({ className = "", light = false }: Props) {
+export function ProFacturedWordmark({ className = "", style, light = false }: Props) {
   const textColor = light ? "#ffffff" : "#3d1a14";
   const hammerColor = light ? "#d1d5db" : "#1f2937";
 
   return (
     <span
       dir="ltr"
+      style={style}
       className={`inline-flex items-center font-black leading-none tracking-tight select-none ${className}`}
     >
       <span style={{ color: textColor }}>ProFac</span>
 
-      {/* "t" replaced by hammer */}
       <span
         className="inline-flex flex-col items-center"
         style={{ margin: "0 0.03em", lineHeight: 0 }}
         aria-hidden="true"
       >
-        {/* Hammer head */}
         <svg
           style={{ width: "0.55em", height: "0.28em", display: "block" }}
           viewBox="0 0 22 11"
@@ -35,7 +37,6 @@ export function ProFacturedWordmark({ className = "", light = false }: Props) {
           <rect x="0" y="1" width="22" height="8.5" rx="2" fill={hammerColor} />
           <rect x="14" y="0" width="8" height="11" rx="1.5" fill={hammerColor} />
         </svg>
-        {/* Red handle = vertical stroke of the "t" */}
         <span
           style={{
             display: "block",
