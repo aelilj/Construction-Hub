@@ -24,12 +24,25 @@ export const ItemItemType = {
   Tool: "Tool",
 } as const;
 
+/**
+ * @nullable
+ */
+export type ItemPhase = (typeof ItemPhase)[keyof typeof ItemPhase] | null;
+
+export const ItemPhase = {
+  Preparation: "Preparation",
+  Waterproofing: "Waterproofing",
+  Finishing: "Finishing",
+} as const;
+
 export interface Item {
   id: number;
   code: string;
   description: string;
   unitType: ItemUnitType;
   itemType: ItemItemType;
+  /** @nullable */
+  phase: ItemPhase;
   category: string;
   materialRate: number;
   laborRate: number;
@@ -55,11 +68,26 @@ export const CreateItemBodyItemType = {
   Tool: "Tool",
 } as const;
 
+/**
+ * @nullable
+ */
+export type CreateItemBodyPhase =
+  | (typeof CreateItemBodyPhase)[keyof typeof CreateItemBodyPhase]
+  | null;
+
+export const CreateItemBodyPhase = {
+  Preparation: "Preparation",
+  Waterproofing: "Waterproofing",
+  Finishing: "Finishing",
+} as const;
+
 export interface CreateItemBody {
   code: string;
   description: string;
   unitType: CreateItemBodyUnitType;
   itemType: CreateItemBodyItemType;
+  /** @nullable */
+  phase?: CreateItemBodyPhase;
   category: string;
   materialRate: number;
   laborRate: number;
@@ -83,11 +111,26 @@ export const UpdateItemBodyItemType = {
   Tool: "Tool",
 } as const;
 
+/**
+ * @nullable
+ */
+export type UpdateItemBodyPhase =
+  | (typeof UpdateItemBodyPhase)[keyof typeof UpdateItemBodyPhase]
+  | null;
+
+export const UpdateItemBodyPhase = {
+  Preparation: "Preparation",
+  Waterproofing: "Waterproofing",
+  Finishing: "Finishing",
+} as const;
+
 export interface UpdateItemBody {
   code?: string;
   description?: string;
   unitType?: UpdateItemBodyUnitType;
   itemType?: UpdateItemBodyItemType;
+  /** @nullable */
+  phase?: UpdateItemBodyPhase;
   category?: string;
   materialRate?: number;
   laborRate?: number;
@@ -213,6 +256,8 @@ export interface QuoteItem {
   description: string;
   unitType: QuoteItemUnitType;
   itemType: QuoteItemItemType;
+  /** @nullable */
+  phase: string | null;
   quantity: number;
   materialRate: number;
   laborRate: number;

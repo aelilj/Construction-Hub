@@ -35,6 +35,7 @@ export const quoteItemsTable = pgTable("quote_items", {
   description: text("description").notNull(),
   unitType: unitTypeEnum("unit_type").notNull(),
   itemType: text("item_type").notNull().default("Material"),
+  phase: text("phase"),
   quantity: numeric("quantity", { precision: 12, scale: 4 }).notNull().default("0"),
   materialRate: numeric("material_rate", { precision: 12, scale: 4 }).notNull().default("0"),
   laborRate: numeric("labor_rate", { precision: 12, scale: 4 }).notNull().default("0"),

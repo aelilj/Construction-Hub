@@ -36,6 +36,7 @@ async function recalcAndSaveQuote(quoteId: number, discountPercent: number, diff
     materialCost: parseFloat(i.materialCost),
     laborCost: parseFloat(i.laborCost),
     durationDays: parseFloat(i.durationDays),
+    phase: i.phase ?? null,
   }));
   const summary = calcQuoteSummary({ items: calcItems, discountPercent, difficultyFactor, profitMargin });
   await db.update(quotesTable).set({
@@ -75,7 +76,6 @@ router.post("/quotes", async (req, res): Promise<void> => {
     notes: parsed.data.notes ?? null,
   }).returning();
 
-  // Auto-expand package items if packageId provided
   if (parsed.data.packageId) {
     const pkgItems = await db
       .select({ id: packageItemsTable.id, packageId: packageItemsTable.packageId, itemId: packageItemsTable.itemId, sortOrder: packageItemsTable.sortOrder, item: itemsTable })
@@ -90,6 +90,7 @@ router.post("/quotes", async (req, res): Promise<void> => {
       const costs = calcItemCosts({
         unitType: pi.item.unitType as "per_m2" | "fixed",
         itemType: pi.item.itemType,
+        phase: pi.item.phase,
         quantity: qty,
         materialRate: parseFloat(pi.item.materialRate),
         laborRate: parseFloat(pi.item.laborRate),
@@ -101,6 +102,7 @@ router.post("/quotes", async (req, res): Promise<void> => {
         description: pi.item.description,
         unitType: pi.item.unitType as "per_m2" | "fixed",
         itemType: pi.item.itemType,
+        phase: pi.item.phase,
         quantity: String(qty),
         materialRate: pi.item.materialRate,
         laborRate: pi.item.laborRate,
@@ -195,49 +197,62 @@ router.post("/quotes/:id/duplicate", async (req, res): Promise<void> => {
     res.status(400).json({ error: params.error.message });
     return;
   }
-  const original = await buildQuoteDetail(params.data.id);
-  if (!original) {
+
+  const [orig] = await db.select().from(quotesTable).where(eq(quotesTable.id, params.data.id));
+  if (!orig) {
     res.status(404).json({ error: "Quote not found" });
     return;
   }
+  const origItems = await db.select().from(quoteItemsTable).where(eq(quoteItemsTable.quoteId, params.data.id)).orderBy(quoteItemsTable.sortOrder);
+
   const count = await db.select().from(quotesTable);
   const quoteNumber = `QUO-${String(count.length + 1).padStart(4, "0")}`;
 
+  const body = req.body as { clientName?: string; areaSqm?: number; discountPercent?: number };
+  const clientName = body.clientName ?? (orig.clientName + " (Copy)");
+  const areaSqm = body.areaSqm ?? parseFloat(orig.areaSqm);
+  const discountPercent = body.discountPercent ?? parseFloat(orig.discountPercent);
+
   const [newQuote] = await db.insert(quotesTable).values({
     quoteNumber,
-    clientName: original.clientName + " (Copy)",
-    zone: original.zone,
-    areaSqm: String(original.areaSqm),
-    packageId: original.packageId,
-    discountPercent: String(original.discountPercent),
-    difficultyFactor: String(original.difficultyFactor),
-    profitMargin: String(original.profitMargin),
-    notes: original.notes,
-    totalMaterialCost: String(original.totalMaterialCost),
-    totalLaborCost: String(original.totalLaborCost),
-    subtotal: String(original.subtotal),
-    vatAmount: String(original.vatAmount),
-    finalPrice: String(original.finalPrice),
-    estimatedDays: String(original.estimatedDays),
+    clientName,
+    zone: orig.zone,
+    areaSqm: String(areaSqm),
+    packageId: orig.packageId,
+    discountPercent: String(discountPercent),
+    difficultyFactor: orig.difficultyFactor,
+    profitMargin: orig.profitMargin,
+    notes: orig.notes,
+    totalMaterialCost: orig.totalMaterialCost,
+    totalLaborCost: orig.totalLaborCost,
+    subtotal: orig.subtotal,
+    vatAmount: orig.vatAmount,
+    finalPrice: orig.finalPrice,
+    estimatedDays: orig.estimatedDays,
   }).returning();
 
-  for (const item of original.items) {
+  for (const qi of origItems) {
     await db.insert(quoteItemsTable).values({
       quoteId: newQuote.id,
-      itemId: item.itemId,
-      description: item.description,
-      unitType: item.unitType,
-      itemType: item.itemType,
-      quantity: String(item.quantity),
-      materialRate: String(item.materialRate),
-      laborRate: String(item.laborRate),
-      productivityRate: String(item.productivityRate),
-      materialCost: String(item.materialCost),
-      laborCost: String(item.laborCost),
-      totalCost: String(item.totalCost),
-      durationDays: String(item.durationDays),
-      sortOrder: item.sortOrder,
+      itemId: qi.itemId,
+      description: qi.description,
+      unitType: qi.unitType,
+      itemType: qi.itemType,
+      phase: qi.phase,
+      quantity: qi.quantity,
+      materialRate: qi.materialRate,
+      laborRate: qi.laborRate,
+      productivityRate: qi.productivityRate,
+      materialCost: qi.materialCost,
+      laborCost: qi.laborCost,
+      totalCost: qi.totalCost,
+      durationDays: qi.durationDays,
+      sortOrder: qi.sortOrder,
     });
+  }
+
+  if (body.areaSqm !== undefined || body.discountPercent !== undefined) {
+    await recalcAndSaveQuote(newQuote.id, discountPercent, parseFloat(orig.difficultyFactor), parseFloat(orig.profitMargin));
   }
 
   const detail = await buildQuoteDetail(newQuote.id);
@@ -287,6 +302,7 @@ router.post("/quotes/:quoteId/items", async (req, res): Promise<void> => {
   const costs = calcItemCosts({
     unitType: item.unitType as "per_m2" | "fixed",
     itemType: item.itemType,
+    phase: item.phase,
     quantity: qty,
     materialRate: matRate,
     laborRate: labRate,
@@ -299,6 +315,7 @@ router.post("/quotes/:quoteId/items", async (req, res): Promise<void> => {
     description: item.description,
     unitType: item.unitType,
     itemType: item.itemType,
+    phase: item.phase,
     quantity: String(qty),
     materialRate: String(matRate),
     laborRate: String(labRate),
@@ -341,6 +358,7 @@ router.patch("/quotes/:quoteId/items/:quoteItemId", async (req, res): Promise<vo
   const costs = calcItemCosts({
     unitType: existing.unitType as "per_m2" | "fixed",
     itemType: existing.itemType,
+    phase: existing.phase,
     quantity: qty,
     materialRate: matRate,
     laborRate: labRate,

@@ -15,6 +15,7 @@ export function serializeItem(item: Record<string, unknown>) {
     materialRate: coerceNum(item.materialRate),
     laborRate: coerceNum(item.laborRate),
     productivityRate: coerceNum(item.productivityRate),
+    phase: item.phase ?? null,
     createdAt: coerceDate(item.createdAt),
     updatedAt: coerceDate(item.updatedAt),
   };
@@ -59,6 +60,7 @@ export function serializeQuoteItem(qi: Record<string, unknown>) {
     durationDays: coerceNum(qi.durationDays),
     sortOrder: coerceNum(qi.sortOrder),
     itemType: qi.itemType ?? "Material",
+    phase: qi.phase ?? null,
     createdAt: qi.createdAt !== undefined ? coerceDate(qi.createdAt) : undefined,
     updatedAt: qi.updatedAt !== undefined ? coerceDate(qi.updatedAt) : undefined,
   };

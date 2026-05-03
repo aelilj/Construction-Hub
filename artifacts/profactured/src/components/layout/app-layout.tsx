@@ -1,6 +1,6 @@
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, FileText, Package, Box } from "lucide-react";
+import { LayoutDashboard, FileText, Package, Box, Layers } from "lucide-react";
 import React from "react";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
@@ -10,6 +10,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     { name: "Dashboard", href: "/", icon: LayoutDashboard },
     { name: "Quotes", href: "/quotes", icon: FileText },
     { name: "Packages", href: "/packages", icon: Package },
+    { name: "Systems", href: "/systems", icon: Layers },
     { name: "Items", href: "/items", icon: Box },
   ];
 

@@ -1,9 +1,13 @@
+import { useState } from "react";
 import { useListQuotes, useDeleteQuote, useDuplicateQuote, getListQuotesQueryKey, getGetDashboardStatsQueryKey, getGetRecentQuotesQueryKey } from "@workspace/api-client-react";
 import { AppLayout } from "@/components/layout/app-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { Plus, Copy, Trash2, Eye } from "lucide-react";
 import { Link, useLocation } from "wouter";
@@ -17,6 +21,8 @@ const statusColors: Record<string, string> = {
   rejected: "bg-red-50 text-red-700 border-red-200",
 };
 
+interface DuplicateTarget { id: number; clientName: string; areaSqm: number; discountPercent: number }
+
 export default function QuotesList() {
   const { data: quotes, isLoading } = useListQuotes();
   const deleteQuote = useDeleteQuote();
@@ -24,6 +30,38 @@ export default function QuotesList() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+
+  const [dupTarget, setDupTarget] = useState<DuplicateTarget | null>(null);
+  const [dupClientName, setDupClientName] = useState("");
+  const [dupArea, setDupArea] = useState("");
+  const [dupDiscount, setDupDiscount] = useState("");
+
+  const openDuplicate = (q: DuplicateTarget, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDupTarget(q);
+    setDupClientName(q.clientName + " (Copy)");
+    setDupArea(String(q.areaSqm));
+    setDupDiscount(String(q.discountPercent));
+  };
+
+  const handleDuplicateConfirm = async () => {
+    if (!dupTarget) return;
+    const result = await duplicateQuote.mutateAsync({
+      id: dupTarget.id,
+      data: {
+        clientName: dupClientName.trim() || undefined,
+        areaSqm: parseFloat(dupArea) || undefined,
+        discountPercent: parseFloat(dupDiscount) !== dupTarget.discountPercent ? parseFloat(dupDiscount) : undefined,
+      } as never,
+    });
+    queryClient.invalidateQueries({ queryKey: getListQuotesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetDashboardStatsQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetRecentQuotesQueryKey() });
+    toast({ title: `Quote duplicated as ${result.quoteNumber}` });
+    setDupTarget(null);
+    setLocation(`/quotes/${result.id}`);
+  };
 
   const handleDelete = async (id: number, e: React.MouseEvent) => {
     e.preventDefault();
@@ -34,17 +72,6 @@ export default function QuotesList() {
     queryClient.invalidateQueries({ queryKey: getGetDashboardStatsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetRecentQuotesQueryKey() });
     toast({ title: "Quote deleted" });
-  };
-
-  const handleDuplicate = async (id: number, e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const result = await duplicateQuote.mutateAsync({ id });
-    queryClient.invalidateQueries({ queryKey: getListQuotesQueryKey() });
-    queryClient.invalidateQueries({ queryKey: getGetDashboardStatsQueryKey() });
-    queryClient.invalidateQueries({ queryKey: getGetRecentQuotesQueryKey() });
-    toast({ title: "Quote duplicated" });
-    setLocation(`/quotes/${result.id}`);
   };
 
   return (
@@ -121,7 +148,19 @@ export default function QuotesList() {
                             <Button size="icon" variant="ghost" data-testid={`button-view-${quote.id}`} onClick={(e) => { e.stopPropagation(); setLocation(`/quotes/${quote.id}`); }}>
                               <Eye className="h-4 w-4" />
                             </Button>
-                            <Button size="icon" variant="ghost" data-testid={`button-duplicate-${quote.id}`} onClick={(e) => handleDuplicate(quote.id, e)} disabled={duplicateQuote.isPending}>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              data-testid={`button-duplicate-${quote.id}`}
+                              title="Quick Duplicate & Edit"
+                              onClick={(e) => openDuplicate({
+                                id: quote.id,
+                                clientName: quote.clientName,
+                                areaSqm: parseFloat(String(quote.areaSqm)),
+                                discountPercent: parseFloat(String(quote.discountPercent)),
+                              }, e)}
+                              disabled={duplicateQuote.isPending}
+                            >
                               <Copy className="h-4 w-4" />
                             </Button>
                             <Button size="icon" variant="ghost" className="text-destructive" data-testid={`button-delete-${quote.id}`} onClick={(e) => handleDelete(quote.id, e)} disabled={deleteQuote.isPending}>
@@ -138,6 +177,56 @@ export default function QuotesList() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Quick Duplicate & Edit Dialog */}
+      <Dialog open={!!dupTarget} onOpenChange={open => !open && setDupTarget(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Quick Duplicate & Edit</DialogTitle>
+            <DialogDescription>Adjust details before duplicating. All items and pricing are copied from the original.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="dup-client">Client Name</Label>
+              <Input
+                id="dup-client"
+                value={dupClientName}
+                onChange={e => setDupClientName(e.target.value)}
+                placeholder="Client name..."
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="dup-area">Area (m²)</Label>
+              <Input
+                id="dup-area"
+                type="number"
+                min="0.1"
+                step="0.5"
+                value={dupArea}
+                onChange={e => setDupArea(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="dup-discount">Discount (%)</Label>
+              <Input
+                id="dup-discount"
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+                value={dupDiscount}
+                onChange={e => setDupDiscount(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDupTarget(null)}>Cancel</Button>
+            <Button onClick={handleDuplicateConfirm} disabled={duplicateQuote.isPending}>
+              {duplicateQuote.isPending ? "Duplicating..." : "Duplicate Quote"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AppLayout>
   );
 }

@@ -15,24 +15,32 @@ import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/format";
 
 type ItemType = "Material" | "Labor" | "Tool";
+type ItemPhase = "Preparation" | "Waterproofing" | "Finishing";
 
 type ItemForm = {
   code: string;
   description: string;
   unitType: "per_m2" | "fixed";
   itemType: ItemType;
+  phase: ItemPhase | "";
   category: string;
   materialRate: string;
   laborRate: string;
   productivityRate: string;
 };
 
-const emptyForm: ItemForm = { code: "", description: "", unitType: "per_m2", itemType: "Material", category: "", materialRate: "0", laborRate: "0", productivityRate: "1" };
+const emptyForm: ItemForm = { code: "", description: "", unitType: "per_m2", itemType: "Material", phase: "", category: "", materialRate: "0", laborRate: "0", productivityRate: "1" };
 
 const itemTypeColors: Record<ItemType, string> = {
   Material: "border-blue-200 text-blue-700 bg-blue-50",
   Labor: "border-green-200 text-green-700 bg-green-50",
   Tool: "border-gray-200 text-gray-600 bg-gray-50",
+};
+
+const phaseColors: Record<ItemPhase, string> = {
+  Preparation: "border-yellow-200 text-yellow-700 bg-yellow-50",
+  Waterproofing: "border-blue-200 text-blue-700 bg-blue-50",
+  Finishing: "border-purple-200 text-purple-700 bg-purple-50",
 };
 
 export default function ItemsList() {
@@ -56,6 +64,7 @@ export default function ItemsList() {
       description: item.description,
       unitType: item.unitType as "per_m2" | "fixed",
       itemType: item.itemType as ItemType,
+      phase: (item.phase ?? "") as ItemPhase | "",
       category: item.category,
       materialRate: String(item.materialRate),
       laborRate: String(item.laborRate),
@@ -70,6 +79,7 @@ export default function ItemsList() {
       description: form.description,
       unitType: form.unitType,
       itemType: form.itemType,
+      phase: form.phase || null,
       category: form.category,
       materialRate: parseFloat(form.materialRate),
       laborRate: parseFloat(form.laborRate),
@@ -142,6 +152,7 @@ export default function ItemsList() {
                       <th className="pb-2 font-medium">Code</th>
                       <th className="pb-2 font-medium">Description</th>
                       <th className="pb-2 font-medium text-center">Type</th>
+                      <th className="pb-2 font-medium text-center">Phase</th>
                       <th className="pb-2 font-medium text-center">Unit</th>
                       <th className="pb-2 font-medium text-right">Mat. Rate</th>
                       <th className="pb-2 font-medium text-right">Lab. Rate</th>
@@ -151,7 +162,7 @@ export default function ItemsList() {
                   </thead>
                   <tbody className="divide-y">
                     {isLoading ? [...Array(3)].map((_, i) => (
-                      <tr key={i}><td colSpan={8}><Skeleton className="h-10 w-full my-1" /></td></tr>
+                      <tr key={i}><td colSpan={9}><Skeleton className="h-10 w-full my-1" /></td></tr>
                     )) : filteredItems.filter(i => i.category === cat).map(item => (
                       <tr key={item.id} data-testid={`row-item-${item.id}`} className="hover:bg-muted/30">
                         <td className="py-2 font-mono text-xs text-primary">{item.code}</td>
@@ -160,6 +171,15 @@ export default function ItemsList() {
                           <Badge variant="outline" className={itemTypeColors[item.itemType as ItemType] ?? ""}>
                             {item.itemType}
                           </Badge>
+                        </td>
+                        <td className="py-2 text-center">
+                          {item.phase ? (
+                            <Badge variant="outline" className={phaseColors[item.phase as ItemPhase] ?? ""}>
+                              {item.phase}
+                            </Badge>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
                         </td>
                         <td className="py-2 text-center">
                           <Badge variant="outline" className={item.unitType === "per_m2" ? "border-indigo-200 text-indigo-700" : "border-purple-200 text-purple-700"}>
@@ -223,7 +243,7 @@ export default function ItemsList() {
                 <Label htmlFor="item-description">Description</Label>
                 <Input id="item-description" placeholder="Cementitious waterproofing membrane" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-1.5">
                   <Label>Item Type</Label>
                   <Select value={form.itemType} onValueChange={v => setForm(f => ({ ...f, itemType: v as ItemType }))}>
@@ -242,6 +262,18 @@ export default function ItemsList() {
                     <SelectContent>
                       <SelectItem value="per_m2">Per m²</SelectItem>
                       <SelectItem value="fixed">Fixed (lump sum)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Phase</Label>
+                  <Select value={form.phase || "none"} onValueChange={v => setForm(f => ({ ...f, phase: v === "none" ? "" : v as ItemPhase }))}>
+                    <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No phase</SelectItem>
+                      <SelectItem value="Preparation">Preparation</SelectItem>
+                      <SelectItem value="Waterproofing">Waterproofing</SelectItem>
+                      <SelectItem value="Finishing">Finishing</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

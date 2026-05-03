@@ -31,6 +31,7 @@ router.post("/items", async (req, res): Promise<void> => {
     description: parsed.data.description,
     unitType: parsed.data.unitType as "per_m2" | "fixed",
     itemType: (parsed.data.itemType as "Material" | "Labor" | "Tool") ?? "Material",
+    phase: (parsed.data.phase as "Preparation" | "Waterproofing" | "Finishing" | null | undefined) ?? null,
     category: parsed.data.category,
     materialRate: String(parsed.data.materialRate),
     laborRate: String(parsed.data.laborRate),
@@ -69,6 +70,7 @@ router.patch("/items/:id", async (req, res): Promise<void> => {
   if (parsed.data.description !== undefined) updates.description = parsed.data.description;
   if (parsed.data.unitType !== undefined) updates.unitType = parsed.data.unitType;
   if (parsed.data.itemType !== undefined) updates.itemType = parsed.data.itemType;
+  if (parsed.data.phase !== undefined) updates.phase = parsed.data.phase ?? null;
   if (parsed.data.category !== undefined) updates.category = parsed.data.category;
   if (parsed.data.materialRate !== undefined) updates.materialRate = String(parsed.data.materialRate);
   if (parsed.data.laborRate !== undefined) updates.laborRate = String(parsed.data.laborRate);

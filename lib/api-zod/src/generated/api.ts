@@ -23,6 +23,14 @@ export const ListItemsResponseItem = zod.object({
   description: zod.string(),
   unitType: zod.enum(["per_m2", "fixed"]),
   itemType: zod.enum(["Material", "Labor", "Tool"]),
+  phase: zod
+    .union([
+      zod.literal("Preparation"),
+      zod.literal("Waterproofing"),
+      zod.literal("Finishing"),
+      zod.literal(null),
+    ])
+    .nullable(),
   category: zod.string(),
   materialRate: zod.number(),
   laborRate: zod.number(),
@@ -40,6 +48,14 @@ export const CreateItemBody = zod.object({
   description: zod.string(),
   unitType: zod.enum(["per_m2", "fixed"]),
   itemType: zod.enum(["Material", "Labor", "Tool"]),
+  phase: zod
+    .union([
+      zod.literal("Preparation"),
+      zod.literal("Waterproofing"),
+      zod.literal("Finishing"),
+      zod.literal(null),
+    ])
+    .nullish(),
   category: zod.string(),
   materialRate: zod.number(),
   laborRate: zod.number(),
@@ -59,6 +75,14 @@ export const GetItemResponse = zod.object({
   description: zod.string(),
   unitType: zod.enum(["per_m2", "fixed"]),
   itemType: zod.enum(["Material", "Labor", "Tool"]),
+  phase: zod
+    .union([
+      zod.literal("Preparation"),
+      zod.literal("Waterproofing"),
+      zod.literal("Finishing"),
+      zod.literal(null),
+    ])
+    .nullable(),
   category: zod.string(),
   materialRate: zod.number(),
   laborRate: zod.number(),
@@ -79,6 +103,14 @@ export const UpdateItemBody = zod.object({
   description: zod.string().optional(),
   unitType: zod.enum(["per_m2", "fixed"]).optional(),
   itemType: zod.enum(["Material", "Labor", "Tool"]).optional(),
+  phase: zod
+    .union([
+      zod.literal("Preparation"),
+      zod.literal("Waterproofing"),
+      zod.literal("Finishing"),
+      zod.literal(null),
+    ])
+    .nullish(),
   category: zod.string().optional(),
   materialRate: zod.number().optional(),
   laborRate: zod.number().optional(),
@@ -91,6 +123,14 @@ export const UpdateItemResponse = zod.object({
   description: zod.string(),
   unitType: zod.enum(["per_m2", "fixed"]),
   itemType: zod.enum(["Material", "Labor", "Tool"]),
+  phase: zod
+    .union([
+      zod.literal("Preparation"),
+      zod.literal("Waterproofing"),
+      zod.literal("Finishing"),
+      zod.literal(null),
+    ])
+    .nullable(),
   category: zod.string(),
   materialRate: zod.number(),
   laborRate: zod.number(),
@@ -157,6 +197,14 @@ export const GetPackageResponse = zod.object({
         description: zod.string(),
         unitType: zod.enum(["per_m2", "fixed"]),
         itemType: zod.enum(["Material", "Labor", "Tool"]),
+        phase: zod
+          .union([
+            zod.literal("Preparation"),
+            zod.literal("Waterproofing"),
+            zod.literal("Finishing"),
+            zod.literal(null),
+          ])
+          .nullable(),
         category: zod.string(),
         materialRate: zod.number(),
         laborRate: zod.number(),
@@ -217,6 +265,14 @@ export const ListPackageItemsResponseItem = zod.object({
     description: zod.string(),
     unitType: zod.enum(["per_m2", "fixed"]),
     itemType: zod.enum(["Material", "Labor", "Tool"]),
+    phase: zod
+      .union([
+        zod.literal("Preparation"),
+        zod.literal("Waterproofing"),
+        zod.literal("Finishing"),
+        zod.literal(null),
+      ])
+      .nullable(),
     category: zod.string(),
     materialRate: zod.number(),
     laborRate: zod.number(),
@@ -322,6 +378,7 @@ export const GetQuoteResponse = zod.object({
       description: zod.string(),
       unitType: zod.enum(["per_m2", "fixed"]),
       itemType: zod.enum(["Material", "Labor", "Tool"]),
+      phase: zod.string().nullable(),
       quantity: zod.number(),
       materialRate: zod.number(),
       laborRate: zod.number(),
@@ -382,6 +439,7 @@ export const UpdateQuoteResponse = zod.object({
       description: zod.string(),
       unitType: zod.enum(["per_m2", "fixed"]),
       itemType: zod.enum(["Material", "Labor", "Tool"]),
+      phase: zod.string().nullable(),
       quantity: zod.number(),
       materialRate: zod.number(),
       laborRate: zod.number(),
@@ -423,6 +481,7 @@ export const ListQuoteItemsResponseItem = zod.object({
   description: zod.string(),
   unitType: zod.enum(["per_m2", "fixed"]),
   itemType: zod.enum(["Material", "Labor", "Tool"]),
+  phase: zod.string().nullable(),
   quantity: zod.number(),
   materialRate: zod.number(),
   laborRate: zod.number(),
@@ -474,6 +533,7 @@ export const UpdateQuoteItemResponse = zod.object({
   description: zod.string(),
   unitType: zod.enum(["per_m2", "fixed"]),
   itemType: zod.enum(["Material", "Labor", "Tool"]),
+  phase: zod.string().nullable(),
   quantity: zod.number(),
   materialRate: zod.number(),
   laborRate: zod.number(),

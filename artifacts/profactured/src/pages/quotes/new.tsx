@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ArrowLeft, ChevronDown, ChevronUp, AlertCircle } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronUp, AlertCircle, AlertTriangle } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -18,10 +18,23 @@ import { formatCurrency } from "@/lib/format";
 
 const ZONES = ["Bathroom", "Roof", "Kitchen", "Living Room", "Exterior", "Wet Area", "Water Tank", "Other"];
 
+// Smart defaults per zone
+const ZONE_DIFFICULTY: Record<string, number> = {
+  "Bathroom": 1.1, "Roof": 1.2, "Water Tank": 1.3,
+  "Kitchen": 1.1, "Exterior": 1.15, "Wet Area": 1.2,
+  "Living Room": 1.0, "Other": 1.0,
+};
+const ZONE_PROFIT_MARGIN: Record<string, number> = {
+  "Bathroom": 20, "Roof": 25, "Water Tank": 30,
+  "Kitchen": 20, "Exterior": 22, "Wet Area": 22,
+  "Living Room": 18, "Other": 20,
+};
+
 interface CalcItem {
   description: string;
   unitType: "per_m2" | "fixed";
   itemType: string;
+  phase: string | null;
   quantity: number;
   materialCost: number;
   laborCost: number;
@@ -29,7 +42,7 @@ interface CalcItem {
   durationDays: number;
 }
 
-function calcItem(item: { description: string; unitType: string; itemType: string; materialRate: string | number; laborRate: string | number; productivityRate: string | number }, qty: number): CalcItem {
+function calcItem(item: { description: string; unitType: string; itemType: string; phase?: string | null; materialRate: string | number; laborRate: string | number; productivityRate: string | number }, qty: number): CalcItem {
   const matRate = parseFloat(String(item.materialRate));
   const labRate = parseFloat(String(item.laborRate));
   const prodRate = parseFloat(String(item.productivityRate));
@@ -46,8 +59,25 @@ function calcItem(item: { description: string; unitType: string; itemType: strin
     laborCost = isTool ? 0 : labRate;
     durationDays = prodRate;
   }
+  return { description: item.description, unitType, itemType: item.itemType, phase: item.phase ?? null, quantity: qty, materialCost, laborCost, totalCost: materialCost + laborCost, durationDays };
+}
 
-  return { description: item.description, unitType, itemType: item.itemType, quantity: qty, materialCost, laborCost, totalCost: materialCost + laborCost, durationDays };
+function calcPhaseDuration(items: CalcItem[]): number {
+  const phaseMax = new Map<string, number>();
+  let noPhaseMax = 0;
+  let hasPhase = false;
+  for (const item of items) {
+    if (item.phase) {
+      hasPhase = true;
+      phaseMax.set(item.phase, Math.max(phaseMax.get(item.phase) ?? 0, item.durationDays));
+    } else {
+      noPhaseMax = Math.max(noPhaseMax, item.durationDays);
+    }
+  }
+  if (!hasPhase) return noPhaseMax;
+  let total = noPhaseMax;
+  for (const d of phaseMax.values()) total += d;
+  return total;
 }
 
 interface FormErrors { clientName?: string; area?: string; package?: string }
@@ -64,8 +94,8 @@ export default function NewQuote() {
   const [areaSqm, setAreaSqm] = useState("");
   const [packageId, setPackageId] = useState<string>("");
   const [discountPercent, setDiscountPercent] = useState("0");
-  const [difficultyFactor, setDifficultyFactor] = useState("1");
-  const [profitMargin, setProfitMargin] = useState("20");
+  const [difficultyFactor, setDifficultyFactor] = useState(String(ZONE_DIFFICULTY["Bathroom"]));
+  const [profitMargin, setProfitMargin] = useState(String(ZONE_PROFIT_MARGIN["Bathroom"]));
   const [notes, setNotes] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -75,11 +105,17 @@ export default function NewQuote() {
     query: { enabled: !!selectedPkgId, queryKey: getGetPackageQueryKey(selectedPkgId!) }
   });
 
-  // When package is selected, auto-fill zone
+  const handleZoneChange = (val: string) => {
+    setZone(val);
+    // Smart defaults: auto-apply difficulty and profit margin for the zone
+    setDifficultyFactor(String(ZONE_DIFFICULTY[val] ?? 1.0));
+    setProfitMargin(String(ZONE_PROFIT_MARGIN[val] ?? 20));
+  };
+
   const handlePackageChange = (val: string) => {
     setPackageId(val);
     const pkg = packages?.find(p => String(p.id) === val);
-    if (pkg) setZone(pkg.zone);
+    if (pkg) handleZoneChange(pkg.zone);
     setErrors(e => ({ ...e, package: undefined }));
   };
 
@@ -87,19 +123,22 @@ export default function NewQuote() {
   const discount = parseFloat(discountPercent) || 0;
   const difficulty = parseFloat(difficultyFactor) || 1;
   const profit = parseFloat(profitMargin) || 0;
+  const lowProfit = profit < 10;
 
   const calcItems: CalcItem[] = pkgDetail?.items?.map(pi => calcItem(pi.item, pi.item.unitType === "per_m2" ? area : 1)) ?? [];
   const pricedItems = calcItems.filter(i => i.itemType !== "Tool");
 
-  const totalMat = pricedItems.reduce((s, i) => s + i.materialCost, 0) * difficulty;
-  const totalLab = pricedItems.reduce((s, i) => s + i.laborCost, 0) * difficulty;
-  const totalCost = totalMat + totalLab;
-  const subtotal = totalCost * (1 - discount / 100) * (1 + profit / 100);
-  const vatAmount = subtotal * 0.15;
-  const finalPrice = subtotal + vatAmount;
-  const estimatedDays = calcItems.length > 0 ? Math.max(...calcItems.map(i => i.durationDays)) : 0;
+  const rawMat = pricedItems.reduce((s, i) => s + i.materialCost, 0);
+  const rawLab = pricedItems.reduce((s, i) => s + i.laborCost, 0);
+  const totalMat = rawMat * difficulty;
+  const totalLab = rawLab * difficulty;
+  const costAfterDifficulty = totalMat + totalLab;
+  const priceBeforeDiscount = costAfterDifficulty * (1 + profit / 100);
+  const priceAfterDiscount = priceBeforeDiscount * (1 - discount / 100);
+  const vatAmount = priceAfterDiscount * 0.15;
+  const finalPrice = priceAfterDiscount + vatAmount;
+  const estimatedDays = calcPhaseDuration(calcItems);
 
-  // Auto scope description
   const scopeText = pkgDetail
     ? `This quotation covers ${pkgDetail.name} for a ${area.toFixed(1)} m² ${zone.toLowerCase()} area. Scope includes: ${pricedItems.map(i => i.description.toLowerCase()).join(", ")}.`
     : "";
@@ -147,18 +186,15 @@ export default function NewQuote() {
 
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2 space-y-6">
-            {/* Quick Mode (Default) */}
             <Card>
               <CardHeader>
                 <CardTitle>Project Details</CardTitle>
               </CardHeader>
               <CardContent className="grid gap-4">
-                {/* Client Name */}
                 <div className="space-y-1.5">
                   <Label htmlFor="client-name">Client Name <span className="text-destructive">*</span></Label>
                   <Input
                     id="client-name"
-                    data-testid="input-client-name"
                     placeholder="e.g. Ahmed Al-Rashid"
                     value={clientName}
                     onChange={e => { setClientName(e.target.value); setErrors(er => ({ ...er, clientName: undefined })); }}
@@ -167,11 +203,10 @@ export default function NewQuote() {
                   {errors.clientName && <p className="text-xs text-destructive flex items-center gap-1"><AlertCircle className="h-3 w-3" />{errors.clientName}</p>}
                 </div>
 
-                {/* Package (prominent) */}
                 <div className="space-y-1.5">
                   <Label htmlFor="package">Package <span className="text-destructive">*</span></Label>
                   <Select value={packageId} onValueChange={handlePackageChange}>
-                    <SelectTrigger id="package" data-testid="select-package" className={errors.package ? "border-destructive" : ""}>
+                    <SelectTrigger id="package" className={errors.package ? "border-destructive" : ""}>
                       <SelectValue placeholder="Select a package..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -186,12 +221,11 @@ export default function NewQuote() {
                   {pkgDetail && <p className="text-xs text-muted-foreground">{pkgDetail.items?.length} items · Zone: {pkgDetail.zone}</p>}
                 </div>
 
-                {/* Zone + Area */}
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="zone">Zone</Label>
-                    <Select value={zone} onValueChange={setZone}>
-                      <SelectTrigger id="zone" data-testid="select-zone"><SelectValue /></SelectTrigger>
+                    <Label htmlFor="zone">Zone <span className="text-xs text-muted-foreground">(auto-sets defaults)</span></Label>
+                    <Select value={zone} onValueChange={handleZoneChange}>
+                      <SelectTrigger id="zone"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {ZONES.map(z => <SelectItem key={z} value={z}>{z}</SelectItem>)}
                       </SelectContent>
@@ -201,7 +235,6 @@ export default function NewQuote() {
                     <Label htmlFor="area">Area (m²) <span className="text-destructive">*</span></Label>
                     <Input
                       id="area"
-                      data-testid="input-area"
                       type="number"
                       min="0.1"
                       step="0.5"
@@ -214,19 +247,39 @@ export default function NewQuote() {
                   </div>
                 </div>
 
-                {/* Profit Margin + Difficulty */}
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <Label htmlFor="profit">Profit Margin (%)</Label>
-                    <Input id="profit" data-testid="input-profit" type="number" min="0" max="200" step="1" placeholder="20" value={profitMargin} onChange={e => setProfitMargin(e.target.value)} />
+                    <Input
+                      id="profit"
+                      type="number"
+                      min="0"
+                      max="200"
+                      step="1"
+                      value={profitMargin}
+                      onChange={e => setProfitMargin(e.target.value)}
+                      className={lowProfit ? "border-orange-400" : ""}
+                    />
+                    {lowProfit && profit > 0 && (
+                      <p className="text-xs text-orange-600 flex items-center gap-1">
+                        <AlertTriangle className="h-3 w-3" />⚠️ This quote may be below safe profit margin
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="difficulty">Difficulty Factor</Label>
-                    <Input id="difficulty" data-testid="input-difficulty" type="number" min="0.5" max="3" step="0.05" placeholder="1.0" value={difficultyFactor} onChange={e => setDifficultyFactor(e.target.value)} />
+                    <Label htmlFor="difficulty">Difficulty Factor <span className="text-xs text-muted-foreground">(auto)</span></Label>
+                    <Input
+                      id="difficulty"
+                      type="number"
+                      min="0.5"
+                      max="3"
+                      step="0.05"
+                      value={difficultyFactor}
+                      onChange={e => setDifficultyFactor(e.target.value)}
+                    />
                   </div>
                 </div>
 
-                {/* Advanced Mode toggle */}
                 <button
                   type="button"
                   className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mt-1"
@@ -240,18 +293,17 @@ export default function NewQuote() {
                   <div className="grid gap-4 pt-2 border-t">
                     <div className="space-y-1.5">
                       <Label htmlFor="discount">Discount (%)</Label>
-                      <Input id="discount" data-testid="input-discount" type="number" min="0" max="100" step="1" placeholder="0" value={discountPercent} onChange={e => setDiscountPercent(e.target.value)} />
+                      <Input id="discount" type="number" min="0" max="100" step="1" placeholder="0" value={discountPercent} onChange={e => setDiscountPercent(e.target.value)} />
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="notes">Notes (optional)</Label>
-                      <Textarea id="notes" data-testid="input-notes" placeholder="Internal notes or scope clarification..." value={notes} onChange={e => setNotes(e.target.value)} rows={2} />
+                      <Textarea id="notes" placeholder="Internal notes or scope clarification..." value={notes} onChange={e => setNotes(e.target.value)} rows={2} />
                     </div>
                   </div>
                 )}
               </CardContent>
             </Card>
 
-            {/* Scope Description */}
             {scopeText && (
               <Card className="border-blue-100 bg-blue-50/40">
                 <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-blue-800">Auto-Generated Scope</CardTitle></CardHeader>
@@ -259,7 +311,6 @@ export default function NewQuote() {
               </Card>
             )}
 
-            {/* Item Breakdown (advanced) */}
             {showAdvanced && calcItems.length > 0 && (
               <Card>
                 <CardHeader><CardTitle className="text-base">Item Breakdown</CardTitle></CardHeader>
@@ -270,6 +321,7 @@ export default function NewQuote() {
                         <tr className="border-b text-muted-foreground text-left">
                           <th className="pb-2 font-medium">Description</th>
                           <th className="pb-2 font-medium text-center">Type</th>
+                          <th className="pb-2 font-medium text-center">Phase</th>
                           <th className="pb-2 font-medium text-right">Material</th>
                           <th className="pb-2 font-medium text-right">Labour</th>
                           <th className="pb-2 font-medium text-right">Duration</th>
@@ -286,6 +338,7 @@ export default function NewQuote() {
                                 "border-gray-200 text-gray-500"
                               }>{item.itemType}</Badge>
                             </td>
+                            <td className="py-2 text-center text-xs text-muted-foreground">{item.phase ?? "—"}</td>
                             <td className="py-2 text-right">{item.itemType === "Tool" ? "—" : formatCurrency(item.materialCost)}</td>
                             <td className="py-2 text-right">{item.itemType === "Tool" ? "—" : formatCurrency(item.laborCost)}</td>
                             <td className="py-2 text-right text-muted-foreground">{item.durationDays.toFixed(1)}d</td>
@@ -310,6 +363,14 @@ export default function NewQuote() {
             <Card className="sticky top-6">
               <CardHeader><CardTitle>Quote Summary</CardTitle></CardHeader>
               <CardContent className="space-y-4">
+                {lowProfit && profit >= 0 && (
+                  <Alert className="border-orange-200 bg-orange-50 py-2">
+                    <AlertTriangle className="h-4 w-4 text-orange-600" />
+                    <AlertDescription className="text-xs text-orange-700">
+                      ⚠️ This quote may be below safe profit margin
+                    </AlertDescription>
+                  </Alert>
+                )}
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Material Cost</span>
@@ -320,19 +381,19 @@ export default function NewQuote() {
                     <span>{formatCurrency(totalLab)}</span>
                   </div>
                   {difficulty !== 1 && (
-                    <p className="text-xs text-muted-foreground">×{difficulty} difficulty applied</p>
+                    <p className="text-xs text-muted-foreground">×{difficulty} difficulty factor applied</p>
                   )}
                   <Separator />
-                  {discount > 0 && (
-                    <div className="flex justify-between text-green-600">
-                      <span>Discount ({discount}%)</span>
-                      <span>-{formatCurrency(totalCost * (discount / 100))}</span>
-                    </div>
-                  )}
                   {profit > 0 && (
                     <div className="flex justify-between text-orange-600">
-                      <span>Profit Margin ({profit}%)</span>
-                      <span>+{formatCurrency(totalCost * (1 - discount / 100) * (profit / 100))}</span>
+                      <span>+ Profit ({profit}%)</span>
+                      <span>+{formatCurrency(costAfterDifficulty * (profit / 100))}</span>
+                    </div>
+                  )}
+                  {discount > 0 && (
+                    <div className="flex justify-between text-green-600">
+                      <span>− Discount ({discount}%)</span>
+                      <span>-{formatCurrency(priceBeforeDiscount * (discount / 100))}</span>
                     </div>
                   )}
                   <div className="flex justify-between">
@@ -369,7 +430,7 @@ export default function NewQuote() {
                   </Alert>
                 )}
 
-                <Button className="w-full" size="lg" data-testid="button-create-quote" onClick={handleSubmit} disabled={createQuote.isPending}>
+                <Button className="w-full" size="lg" onClick={handleSubmit} disabled={createQuote.isPending}>
                   {createQuote.isPending ? "Creating..." : "Create Quote"}
                 </Button>
               </CardContent>

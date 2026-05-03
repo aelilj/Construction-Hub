@@ -12,6 +12,7 @@ import QuotePrint from "@/pages/quotes/print";
 import PackagesList from "@/pages/packages/list";
 import PackageDetail from "@/pages/packages/detail";
 import ItemsList from "@/pages/items/list";
+import SystemsPage from "@/pages/systems/index";
 
 const queryClient = new QueryClient();
 
@@ -26,6 +27,7 @@ function Router() {
       <Route path="/packages" component={PackagesList} />
       <Route path="/packages/:id" component={PackageDetail} />
       <Route path="/items" component={ItemsList} />
+      <Route path="/systems" component={SystemsPage} />
       <Route component={NotFound} />
     </Switch>
   );

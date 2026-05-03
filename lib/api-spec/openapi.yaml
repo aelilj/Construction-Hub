@@ -549,6 +549,9 @@ components:
         itemType:
           type: string
           enum: [Material, Labor, Tool]
+        phase:
+          type: ["string", "null"]
+          enum: [Preparation, Waterproofing, Finishing, null]
         category:
           type: string
         materialRate:
@@ -567,6 +570,7 @@ components:
         - description
         - unitType
         - itemType
+        - phase
         - category
         - materialRate
         - laborRate
@@ -587,6 +591,9 @@ components:
         itemType:
           type: string
           enum: [Material, Labor, Tool]
+        phase:
+          type: ["string", "null"]
+          enum: [Preparation, Waterproofing, Finishing, null]
         category:
           type: string
         materialRate:
@@ -618,6 +625,9 @@ components:
         itemType:
           type: string
           enum: [Material, Labor, Tool]
+        phase:
+          type: ["string", "null"]
+          enum: [Preparation, Waterproofing, Finishing, null]
         category:
           type: string
         materialRate:
@@ -939,6 +949,8 @@ components:
         itemType:
           type: string
           enum: [Material, Labor, Tool]
+        phase:
+          type: ["string", "null"]
         quantity:
           type: number
         materialRate:
@@ -964,6 +976,7 @@ components:
         - description
         - unitType
         - itemType
+        - phase
         - quantity
         - materialRate
         - laborRate
