@@ -1138,6 +1138,8 @@ components:
           type: string
         termsAndConditions:
           type: string
+        quoteDesign:
+          type: ["string", "null"]
         updatedAt:
           type: string
       required:
@@ -1175,3 +1177,5 @@ components:
           type: string
         termsAndConditions:
           type: string
+        quoteDesign:
+          type: ["string", "null"]

@@ -30,6 +30,7 @@ export const GetCompanySettingsResponse = zod.object({
   whyChooseUs: zod.string(),
   paymentTerms: zod.string(),
   termsAndConditions: zod.string(),
+  quoteDesign: zod.string().nullish(),
   updatedAt: zod.string(),
 });
 
@@ -48,6 +49,7 @@ export const UpdateCompanySettingsBody = zod.object({
   whyChooseUs: zod.string().optional(),
   paymentTerms: zod.string().optional(),
   termsAndConditions: zod.string().optional(),
+  quoteDesign: zod.string().nullish(),
 });
 
 export const UpdateCompanySettingsResponse = zod.object({
@@ -63,6 +65,7 @@ export const UpdateCompanySettingsResponse = zod.object({
   whyChooseUs: zod.string(),
   paymentTerms: zod.string(),
   termsAndConditions: zod.string(),
+  quoteDesign: zod.string().nullish(),
   updatedAt: zod.string(),
 });
 

@@ -14,6 +14,7 @@ import QuotesList from "@/pages/quotes/list";
 import NewQuote from "@/pages/quotes/new";
 import QuoteDetail from "@/pages/quotes/detail";
 import QuotePrint from "@/pages/quotes/print";
+import QuoteDesign from "@/pages/quotes/design";
 import PackagesList from "@/pages/packages/list";
 import PackageDetail from "@/pages/packages/detail";
 import ItemsList from "@/pages/items/list";
@@ -274,6 +275,9 @@ function AppRoutes() {
                 </Route>
                 <Route path="/quotes/:id/print">
                   {() => <ProtectedPage><QuotePrint /></ProtectedPage>}
+                </Route>
+                <Route path="/quotes/:id/design">
+                  {() => <ProtectedPage><QuoteDesign /></ProtectedPage>}
                 </Route>
                 <Route path="/quotes/:id">
                   {() => <ProtectedPage><QuoteDetail /></ProtectedPage>}

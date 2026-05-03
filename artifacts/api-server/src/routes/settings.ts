@@ -51,6 +51,7 @@ router.patch("/settings/company", async (req, res): Promise<void> => {
   if (d.whyChooseUs !== undefined) updates.whyChooseUs = d.whyChooseUs;
   if (d.paymentTerms !== undefined) updates.paymentTerms = d.paymentTerms;
   if (d.termsAndConditions !== undefined) updates.termsAndConditions = d.termsAndConditions;
+  if (d.quoteDesign !== undefined) updates.quoteDesign = d.quoteDesign ?? null;
 
   const [updated] = await db
     .update(companySettingsTable)

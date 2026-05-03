@@ -397,6 +397,8 @@ export interface CompanySettings {
   whyChooseUs: string;
   paymentTerms: string;
   termsAndConditions: string;
+  /** @nullable */
+  quoteDesign?: string | null;
   updatedAt: string;
 }
 
@@ -417,4 +419,6 @@ export interface UpdateCompanySettingsBody {
   whyChooseUs?: string;
   paymentTerms?: string;
   termsAndConditions?: string;
+  /** @nullable */
+  quoteDesign?: string | null;
 }

@@ -26,6 +26,7 @@ export const companySettingsTable = pgTable("company_settings", {
     "Client to ensure site access during agreed working hours.",
     "Prices are inclusive of VAT at 15%.",
   ])),
+  quoteDesign: text("quote_design"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
 

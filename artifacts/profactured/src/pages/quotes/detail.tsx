@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { ArrowLeft, Copy, Trash2, Plus, Printer, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Copy, Trash2, Plus, Printer, AlertTriangle, Palette } from "lucide-react";
 import { Link, useParams, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -176,6 +176,12 @@ export default function QuoteDetail() {
             </div>
           </div>
           <div className="flex gap-2 flex-wrap">
+            <Link href={`/quotes/${quoteId}/design`}>
+              <Button variant="outline" data-testid="button-design">
+                <Palette className="h-4 w-4 mr-2" />
+                Customize Design
+              </Button>
+            </Link>
             <Link href={`/quotes/${quoteId}/print`}>
               <Button variant="outline" data-testid="button-print">
                 <Printer className="h-4 w-4 mr-2" />
@@ -379,6 +385,11 @@ export default function QuoteDetail() {
                     <p className="text-xs text-muted-foreground pt-1">{toolCount} tool(s) excluded from price</p>
                   )}
                 </div>
+                <Link href={`/quotes/${quoteId}/design`}>
+                  <Button variant="outline" className="w-full" size="sm">
+                    <Palette className="h-4 w-4 mr-2" />Customize Design
+                  </Button>
+                </Link>
                 <Link href={`/quotes/${quoteId}/print`}>
                   <Button variant="outline" className="w-full" size="sm">
                     <Printer className="h-4 w-4 mr-2" />Export PDF / Print
