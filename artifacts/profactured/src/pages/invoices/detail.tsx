@@ -132,7 +132,17 @@ export default function InvoiceDetail() {
   };
 
   const handleMarkPaid = async () => {
-    await handlePaymentStatusChange("paid");
+    if (!invoice) return;
+    // Already partial → next click means full balance received
+    if (invoice.paymentStatus === "partial") {
+      await handlePaymentStatusChange("paid");
+      return;
+    }
+    // If a specific partial amount was requested, mark as partial; otherwise fully paid
+    const isPartial =
+      invoice.paymentAmountRequested != null &&
+      invoice.paymentAmountRequested < invoice.finalPrice;
+    await handlePaymentStatusChange(isPartial ? "partial" : "paid");
   };
 
   const handleWhatsApp = () => {
@@ -202,7 +212,12 @@ export default function InvoiceDetail() {
             </Button>
             {invoice.paymentStatus !== "paid" && (
               <Button onClick={handleMarkPaid} disabled={saving} className="bg-green-700 hover:bg-green-800">
-                <CheckCircle className="h-4 w-4 mr-2" />Mark as Paid
+                <CheckCircle className="h-4 w-4 mr-2" />
+                {invoice.paymentStatus === "partial"
+                  ? "Mark Remaining Balance Paid"
+                  : invoice.paymentAmountRequested != null && invoice.paymentAmountRequested < invoice.finalPrice
+                    ? `Mark ${formatCurrency(invoice.paymentAmountRequested)} Received`
+                    : "Mark as Fully Paid"}
               </Button>
             )}
             <Link href={`/quotes/${quoteId}/print`}>
