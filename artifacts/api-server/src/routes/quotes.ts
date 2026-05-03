@@ -517,6 +517,12 @@ router.post("/quotes/:id/payment", async (req, res): Promise<void> => {
         INSERT INTO quote_payments (quote_id, amount, type, label)
         VALUES (${id}, ${amount}, 'received', ${body.label ?? null})
       `);
+      // Sync received amount into the linked project's amount_paid
+      await db.execute(sql`
+        UPDATE projects
+        SET amount_paid = amount_paid + ${amount}, updated_at = NOW()
+        WHERE quote_id = ${id}
+      `);
     }
     await db.execute(sql`
       UPDATE quotes SET payment_status = ${body.paymentStatus}, updated_at = NOW()

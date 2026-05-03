@@ -335,13 +335,24 @@ export default function ProjectDetail() {
                   </div>
                 </div>
 
-                <Button className="w-full" onClick={() => setPaymentOpen(true)}>
-                  <DollarSign className="h-4 w-4 mr-2" />Record Payment
-                </Button>
-                {project.quoteId && (
-                  <Link href={`/quotes/${project.quoteId}`}>
-                    <Button variant="outline" className="w-full" size="sm">View Original Quote</Button>
-                  </Link>
+                {project.quoteId ? (
+                  <div className="space-y-2">
+                    <p className="text-xs text-muted-foreground text-center">
+                      Payments sync automatically from the invoice.
+                    </p>
+                    <Link href={`/invoices/${project.quoteId}`}>
+                      <Button className="w-full" variant="outline">
+                        <DollarSign className="h-4 w-4 mr-2" />Manage Payments on Invoice
+                      </Button>
+                    </Link>
+                    <Link href={`/quotes/${project.quoteId}`}>
+                      <Button variant="outline" className="w-full" size="sm">View Original Quote</Button>
+                    </Link>
+                  </div>
+                ) : (
+                  <Button className="w-full" onClick={() => setPaymentOpen(true)}>
+                    <DollarSign className="h-4 w-4 mr-2" />Record Payment
+                  </Button>
                 )}
               </CardContent>
             </Card>
