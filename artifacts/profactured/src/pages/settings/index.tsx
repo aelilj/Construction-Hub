@@ -182,9 +182,19 @@ export default function SettingsPage() {
                 <Input id="vat" value={vatNumber} onChange={e => markDirty(setVatNumber)(e.target.value)} placeholder="100XXXXXXXXX0003" />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="logo">Logo URL</Label>
-                <Input id="logo" value={logoUrl} onChange={e => markDirty(setLogoUrl)(e.target.value)} placeholder="https://..." />
-                <p className="text-xs text-muted-foreground">Paste a publicly accessible image URL.</p>
+                <Label htmlFor="logo">Logo URL (optional)</Label>
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="w-16 h-12 border rounded-md bg-white flex items-center justify-center overflow-hidden shrink-0">
+                    <img
+                      src={logoUrl || "/company-logo.png"}
+                      alt="Logo preview"
+                      className="max-h-10 max-w-full object-contain"
+                      onError={(e) => { (e.target as HTMLImageElement).src = "/company-logo.png"; }}
+                    />
+                  </div>
+                  <Input id="logo" value={logoUrl} onChange={e => markDirty(setLogoUrl)(e.target.value)} placeholder="Leave empty to use default logo" />
+                </div>
+                <p className="text-xs text-muted-foreground">Leave blank to use the default company logo. Paste a URL to override it.</p>
               </div>
             </div>
           </CardContent>

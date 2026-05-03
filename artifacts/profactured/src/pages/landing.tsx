@@ -18,9 +18,8 @@ export default function Landing() {
     <div className="min-h-screen bg-gray-950 text-white flex flex-col" dir={dir}>
       {/* Nav */}
       <header className="border-b border-gray-800 px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <img src={`${basePath}/logo.svg`} alt="P" className="w-8 h-8" />
-          <span className="font-bold text-lg text-white">ProFactured</span>
+        <div className="flex items-center gap-2">
+          <img src={`${basePath}/company-logo.png`} alt="ProFactured" className="h-10 w-auto brightness-0 invert" />
         </div>
         <div className="flex items-center gap-3">
           <button

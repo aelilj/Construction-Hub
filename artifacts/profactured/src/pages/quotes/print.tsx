@@ -163,13 +163,11 @@ export default function QuotePrint() {
           {/* ══ HEADER ══ */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "20px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              {logoUrl ? (
-                <img src={logoUrl} alt="Logo" style={{ height: "48px", width: "auto", objectFit: "contain" }} />
-              ) : (
-                <div style={{ width: "46px", height: "46px", backgroundColor: accent, borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontWeight: 900, fontSize: "22px" }}>
-                  {companyName.charAt(0).toUpperCase()}
-                </div>
-              )}
+              <img
+                src={logoUrl || "/company-logo.png"}
+                alt="Logo"
+                style={{ height: "52px", width: "auto", objectFit: "contain" }}
+              />
               <div>
                 <div style={{ fontSize: "20px", fontWeight: 800, color: dark, lineHeight: 1.1 }}>{companyName}</div>
                 <div style={{ fontSize: "11px", color: muted, marginTop: "2px" }}>{tagline}</div>

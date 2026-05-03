@@ -31,11 +31,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen w-full" dir={dir}>
       <Sidebar>
         <SidebarHeader className="border-b border-sidebar-border h-14 flex items-center px-4">
-          <div className="flex items-center gap-2 font-bold text-lg text-sidebar-foreground">
-            <div className="w-6 h-6 bg-primary rounded-sm flex items-center justify-center text-primary-foreground text-xs font-black">
-              P
-            </div>
-            ProFactured
+          <div className="flex items-center">
+            <img src="/company-logo.png" alt="ProFactured" className="h-7 w-auto brightness-0 invert opacity-90" />
           </div>
         </SidebarHeader>
 

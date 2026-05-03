@@ -45,7 +45,7 @@ const clerkAppearance = {
   options: {
     logoPlacement: "inside" as const,
     logoLinkUrl: basePath || "/",
-    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
+    logoImageUrl: `${window.location.origin}${basePath}/company-logo.png`,
   },
   variables: {
     colorPrimary: "#ea580c",
@@ -93,9 +93,8 @@ function SignInPage() {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row" dir={dir}>
       <div className="hidden lg:flex flex-col justify-center items-start px-16 py-12 flex-1 bg-gradient-to-br from-gray-950 to-gray-900 border-e border-gray-800">
-        <div className="flex items-center gap-3 mb-10">
-          <img src={`${basePath}/logo.svg`} alt="P" className="w-12 h-12" />
-          <span className="text-white text-2xl font-bold">ProFactured</span>
+        <div className="mb-10">
+          <img src={`${basePath}/company-logo.png`} alt="ProFactured" className="h-14 w-auto brightness-0 invert" />
         </div>
         <h1 className="text-white text-4xl font-black leading-tight mb-5">
           Saudi Arabia's Leading<br />
@@ -130,9 +129,8 @@ function SignUpPage() {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row" dir={dir}>
       <div className="hidden lg:flex flex-col justify-center items-start px-16 py-12 flex-1 bg-gradient-to-br from-gray-950 to-gray-900 border-e border-gray-800">
-        <div className="flex items-center gap-3 mb-10">
-          <img src={`${basePath}/logo.svg`} alt="P" className="w-12 h-12" />
-          <span className="text-white text-2xl font-bold">ProFactured</span>
+        <div className="mb-10">
+          <img src={`${basePath}/company-logo.png`} alt="ProFactured" className="h-14 w-auto brightness-0 invert" />
         </div>
         <h1 className="text-white text-4xl font-black leading-tight mb-5">
           Start Winning More<br />
