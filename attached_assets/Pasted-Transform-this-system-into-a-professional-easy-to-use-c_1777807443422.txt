@@ -1,0 +1,220 @@
+Transform this system into a professional, easy-to-use contractor estimation tool that:
+
+* Is extremely simple for staff
+* Accurately calculates cost, duration, and profit
+* Separates internal cost from selling price
+* Supports real construction workflows
+
+⸻
+
+1. ADD QUICK MODE (VERY IMPORTANT)
+
+⸻
+
+Make this the DEFAULT quote creation experience.
+
+User should ONLY see:
+
+* Client Name
+* Zone (auto-filled if package selected)
+* Area (m2)
+* Package (dropdown)
+* Difficulty Factor (1.0 default)
+* Discount (%)
+* Profit Margin (%)
+
+Everything else (items, breakdown) should be hidden unless:
+→ User clicks “Advanced Mode”
+
+⸻
+
+2. ADD ITEM TYPE CLASSIFICATION
+
+⸻
+
+Update Items Catalogue schema:
+
+Add field:
+
+* itemType:
+    * “Material”
+    * “Labor”
+    * “Tool”
+
+Behavior:
+
+* Material → contributes to material cost
+* Labor → contributes to labor cost
+* Tool → NOT included in quote price (internal only)
+
+⸻
+
+3. IMPROVE CALCULATION ENGINE (SAFE UPGRADE)
+
+⸻
+
+KEEP EXISTING COST LOGIC.
+
+Extend it with:
+
+Per item:
+
+* If unitType = “Per m2”:
+    materialCost = area × materialRate
+    laborCost = area × laborRate
+    duration = area ÷ productivity
+* If unitType = “Fixed”:
+    materialCost = fixedMaterial
+    laborCost = fixedLabor
+    duration = predefined
+
+Totals:
+
+* totalMaterialCost
+* totalLaborCost
+* totalCost = material + labor
+
+Then apply:
+
+* difficultyFactor (multiplies cost)
+* discount (%)
+* profitMargin (%)
+
+Final:
+finalPrice = (totalCost × difficultyFactor) × (1 - discount) × (1 + profitMargin)
+
+VAT:
+vat = finalPrice × 0.15
+
+⸻
+
+4. FIX PROJECT DURATION LOGIC
+
+⸻
+
+DO NOT sum all durations.
+
+Instead:
+
+* Calculate duration per item
+* Final project duration = MAX(duration of items)
+
+⸻
+
+5. ADD PDF QUOTATION EXPORT (HIGH PRIORITY)
+
+⸻
+
+Create a clean printable page:
+
+Include:
+
+* ProFactured logo/title
+* Client name
+* Quote number
+* Date
+* Scope of work (auto-generated from package)
+* Cost summary:
+    * Subtotal
+    * VAT
+    * Final Price
+* Optional item breakdown
+
+Design:
+
+* Clean, modern, professional
+* A4 ready
+* Export as PDF button
+
+⸻
+
+6. AUTO-GENERATE SCOPE DESCRIPTION
+
+⸻
+
+When a package is selected:
+
+Generate paragraph like:
+“This quotation includes surface preparation, removal of existing materials, application of [system name], testing, and final finishing as per standards.”
+
+Use package items to build description dynamically.
+
+⸻
+
+7. ADD SYSTEM PACKAGES (VERY IMPORTANT)
+
+⸻
+
+Add these default packages with full item mapping:
+
+* PK-BATH-CEM-ACR
+* PK-ROOF-PVC
+* PK-ROOF-BITUMEN
+* PK-WET-AREA
+* PK-WATER-TANK
+* PK-ROOF-PU (polyurethane)
+
+Each package must map to multiple items.
+
+⸻
+
+8. ADD VALIDATION (STAFF SAFETY)
+
+⸻
+
+Prevent:
+
+* Empty area
+* Area = 0
+* No package selected
+
+Show clear error messages.
+
+⸻
+
+9. IMPROVE UX (CRITICAL)
+
+⸻
+
+* Use dropdowns instead of typing
+* Auto-fill zone based on package
+* Hide complexity
+* Show live summary panel:
+    * Cost
+    * VAT
+    * Final Price
+    * Duration
+
+⸻
+
+10. ADD ADMIN CONTROL FOR ITEMS & TOOLS
+
+⸻
+
+In Items Catalogue:
+
+* Allow adding tools (e.g. trowel, grinder)
+* Tools are stored but NOT priced in quotes
+
+⸻
+
+11. KEEP SYSTEM SCALABLE
+
+⸻
+
+* Do not hardcode logic
+* Use database relationships
+* Keep packages separate from pricing
+
+⸻
+
+FINAL RESULT
+
+A production-ready contractor quotation system that:
+
+* Is easy for staff to use
+* Handles real-world pricing
+* Generates professional quotes
+* Supports future scaling
+
+Think like professional estimation software, not a calculator.

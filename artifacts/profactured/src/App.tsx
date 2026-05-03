@@ -8,6 +8,7 @@ import Dashboard from "@/pages/dashboard";
 import QuotesList from "@/pages/quotes/list";
 import NewQuote from "@/pages/quotes/new";
 import QuoteDetail from "@/pages/quotes/detail";
+import QuotePrint from "@/pages/quotes/print";
 import PackagesList from "@/pages/packages/list";
 import PackageDetail from "@/pages/packages/detail";
 import ItemsList from "@/pages/items/list";
@@ -20,6 +21,7 @@ function Router() {
       <Route path="/" component={Dashboard} />
       <Route path="/quotes" component={QuotesList} />
       <Route path="/quotes/new" component={NewQuote} />
+      <Route path="/quotes/:id/print" component={QuotePrint} />
       <Route path="/quotes/:id" component={QuoteDetail} />
       <Route path="/packages" component={PackagesList} />
       <Route path="/packages/:id" component={PackageDetail} />

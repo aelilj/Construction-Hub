@@ -546,6 +546,9 @@ components:
         unitType:
           type: string
           enum: [per_m2, fixed]
+        itemType:
+          type: string
+          enum: [Material, Labor, Tool]
         category:
           type: string
         materialRate:
@@ -563,6 +566,7 @@ components:
         - code
         - description
         - unitType
+        - itemType
         - category
         - materialRate
         - laborRate
@@ -580,6 +584,9 @@ components:
         unitType:
           type: string
           enum: [per_m2, fixed]
+        itemType:
+          type: string
+          enum: [Material, Labor, Tool]
         category:
           type: string
         materialRate:
@@ -592,6 +599,7 @@ components:
         - code
         - description
         - unitType
+        - itemType
         - category
         - materialRate
         - laborRate
@@ -607,6 +615,9 @@ components:
         unitType:
           type: string
           enum: [per_m2, fixed]
+        itemType:
+          type: string
+          enum: [Material, Labor, Tool]
         category:
           type: string
         materialRate:
@@ -755,6 +766,8 @@ components:
           type: number
         difficultyFactor:
           type: number
+        profitMargin:
+          type: number
         notes:
           type: ["string", "null"]
         totalMaterialCost:
@@ -783,6 +796,7 @@ components:
         - status
         - discountPercent
         - difficultyFactor
+        - profitMargin
         - notes
         - totalMaterialCost
         - totalLaborCost
@@ -814,6 +828,8 @@ components:
         discountPercent:
           type: number
         difficultyFactor:
+          type: number
+        profitMargin:
           type: number
         notes:
           type: ["string", "null"]
@@ -847,6 +863,7 @@ components:
         - status
         - discountPercent
         - difficultyFactor
+        - profitMargin
         - notes
         - totalMaterialCost
         - totalLaborCost
@@ -873,6 +890,8 @@ components:
           type: number
         difficultyFactor:
           type: number
+        profitMargin:
+          type: number
         notes:
           type: ["string", "null"]
       required:
@@ -898,6 +917,8 @@ components:
           type: number
         difficultyFactor:
           type: number
+        profitMargin:
+          type: number
         notes:
           type: ["string", "null"]
 
@@ -915,6 +936,9 @@ components:
         unitType:
           type: string
           enum: [per_m2, fixed]
+        itemType:
+          type: string
+          enum: [Material, Labor, Tool]
         quantity:
           type: number
         materialRate:
@@ -939,6 +963,7 @@ components:
         - itemId
         - description
         - unitType
+        - itemType
         - quantity
         - materialRate
         - laborRate

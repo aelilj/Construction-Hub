@@ -16,11 +16,20 @@ export const ItemUnitType = {
   fixed: "fixed",
 } as const;
 
+export type ItemItemType = (typeof ItemItemType)[keyof typeof ItemItemType];
+
+export const ItemItemType = {
+  Material: "Material",
+  Labor: "Labor",
+  Tool: "Tool",
+} as const;
+
 export interface Item {
   id: number;
   code: string;
   description: string;
   unitType: ItemUnitType;
+  itemType: ItemItemType;
   category: string;
   materialRate: number;
   laborRate: number;
@@ -37,10 +46,20 @@ export const CreateItemBodyUnitType = {
   fixed: "fixed",
 } as const;
 
+export type CreateItemBodyItemType =
+  (typeof CreateItemBodyItemType)[keyof typeof CreateItemBodyItemType];
+
+export const CreateItemBodyItemType = {
+  Material: "Material",
+  Labor: "Labor",
+  Tool: "Tool",
+} as const;
+
 export interface CreateItemBody {
   code: string;
   description: string;
   unitType: CreateItemBodyUnitType;
+  itemType: CreateItemBodyItemType;
   category: string;
   materialRate: number;
   laborRate: number;
@@ -55,10 +74,20 @@ export const UpdateItemBodyUnitType = {
   fixed: "fixed",
 } as const;
 
+export type UpdateItemBodyItemType =
+  (typeof UpdateItemBodyItemType)[keyof typeof UpdateItemBodyItemType];
+
+export const UpdateItemBodyItemType = {
+  Material: "Material",
+  Labor: "Labor",
+  Tool: "Tool",
+} as const;
+
 export interface UpdateItemBody {
   code?: string;
   description?: string;
   unitType?: UpdateItemBodyUnitType;
+  itemType?: UpdateItemBodyItemType;
   category?: string;
   materialRate?: number;
   laborRate?: number;
@@ -137,6 +166,7 @@ export interface Quote {
   status: QuoteStatus;
   discountPercent: number;
   difficultyFactor: number;
+  profitMargin: number;
   /** @nullable */
   notes: string | null;
   totalMaterialCost: number;
@@ -167,12 +197,22 @@ export const QuoteItemUnitType = {
   fixed: "fixed",
 } as const;
 
+export type QuoteItemItemType =
+  (typeof QuoteItemItemType)[keyof typeof QuoteItemItemType];
+
+export const QuoteItemItemType = {
+  Material: "Material",
+  Labor: "Labor",
+  Tool: "Tool",
+} as const;
+
 export interface QuoteItem {
   id: number;
   quoteId: number;
   itemId: number;
   description: string;
   unitType: QuoteItemUnitType;
+  itemType: QuoteItemItemType;
   quantity: number;
   materialRate: number;
   laborRate: number;
@@ -195,6 +235,7 @@ export interface QuoteDetail {
   status: QuoteDetailStatus;
   discountPercent: number;
   difficultyFactor: number;
+  profitMargin: number;
   /** @nullable */
   notes: string | null;
   totalMaterialCost: number;
@@ -216,6 +257,7 @@ export interface CreateQuoteBody {
   packageId?: number | null;
   discountPercent?: number;
   difficultyFactor?: number;
+  profitMargin?: number;
   /** @nullable */
   notes?: string | null;
 }
@@ -239,6 +281,7 @@ export interface UpdateQuoteBody {
   status?: UpdateQuoteBodyStatus;
   discountPercent?: number;
   difficultyFactor?: number;
+  profitMargin?: number;
   /** @nullable */
   notes?: string | null;
 }

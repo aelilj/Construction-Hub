@@ -34,6 +34,7 @@ export function serializeQuote(quote: Record<string, unknown>) {
     areaSqm: coerceNum(quote.areaSqm),
     discountPercent: coerceNum(quote.discountPercent),
     difficultyFactor: coerceNum(quote.difficultyFactor),
+    profitMargin: coerceNum(quote.profitMargin),
     totalMaterialCost: coerceNum(quote.totalMaterialCost),
     totalLaborCost: coerceNum(quote.totalLaborCost),
     subtotal: coerceNum(quote.subtotal),
@@ -57,8 +58,9 @@ export function serializeQuoteItem(qi: Record<string, unknown>) {
     totalCost: coerceNum(qi.totalCost),
     durationDays: coerceNum(qi.durationDays),
     sortOrder: coerceNum(qi.sortOrder),
-    createdAt: coerceDate(qi.createdAt),
-    updatedAt: coerceDate(qi.updatedAt),
+    itemType: qi.itemType ?? "Material",
+    createdAt: qi.createdAt !== undefined ? coerceDate(qi.createdAt) : undefined,
+    updatedAt: qi.updatedAt !== undefined ? coerceDate(qi.updatedAt) : undefined,
   };
 }
 

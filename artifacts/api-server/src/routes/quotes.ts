@@ -30,14 +30,14 @@ async function buildQuoteDetail(quoteId: number) {
   return serializeQuoteDetail({ ...quote, items } as never);
 }
 
-async function recalcAndSaveQuote(quoteId: number, discountPercent: number, difficultyFactor: number) {
+async function recalcAndSaveQuote(quoteId: number, discountPercent: number, difficultyFactor: number, profitMargin: number) {
   const items = await db.select().from(quoteItemsTable).where(eq(quoteItemsTable.quoteId, quoteId));
   const calcItems = items.map(i => ({
     materialCost: parseFloat(i.materialCost),
     laborCost: parseFloat(i.laborCost),
     durationDays: parseFloat(i.durationDays),
   }));
-  const summary = calcQuoteSummary({ items: calcItems, discountPercent, difficultyFactor });
+  const summary = calcQuoteSummary({ items: calcItems, discountPercent, difficultyFactor, profitMargin });
   await db.update(quotesTable).set({
     totalMaterialCost: String(summary.totalMaterialCost),
     totalLaborCost: String(summary.totalLaborCost),
@@ -71,6 +71,7 @@ router.post("/quotes", async (req, res): Promise<void> => {
     packageId: parsed.data.packageId ?? null,
     discountPercent: String(parsed.data.discountPercent ?? 0),
     difficultyFactor: String(parsed.data.difficultyFactor ?? 1),
+    profitMargin: String(parsed.data.profitMargin ?? 0),
     notes: parsed.data.notes ?? null,
   }).returning();
 
@@ -88,6 +89,7 @@ router.post("/quotes", async (req, res): Promise<void> => {
       const qty = pi.item.unitType === "per_m2" ? areaSqm : 1;
       const costs = calcItemCosts({
         unitType: pi.item.unitType as "per_m2" | "fixed",
+        itemType: pi.item.itemType,
         quantity: qty,
         materialRate: parseFloat(pi.item.materialRate),
         laborRate: parseFloat(pi.item.laborRate),
@@ -98,6 +100,7 @@ router.post("/quotes", async (req, res): Promise<void> => {
         itemId: pi.itemId,
         description: pi.item.description,
         unitType: pi.item.unitType as "per_m2" | "fixed",
+        itemType: pi.item.itemType,
         quantity: String(qty),
         materialRate: pi.item.materialRate,
         laborRate: pi.item.laborRate,
@@ -109,7 +112,7 @@ router.post("/quotes", async (req, res): Promise<void> => {
         sortOrder: pi.sortOrder,
       });
     }
-    await recalcAndSaveQuote(quote.id, parsed.data.discountPercent ?? 0, parsed.data.difficultyFactor ?? 1);
+    await recalcAndSaveQuote(quote.id, parsed.data.discountPercent ?? 0, parsed.data.difficultyFactor ?? 1, parsed.data.profitMargin ?? 0);
   }
 
   const detail = await buildQuoteDetail(quote.id);
@@ -150,6 +153,7 @@ router.patch("/quotes/:id", async (req, res): Promise<void> => {
   if (parsed.data.status !== undefined) updates.status = parsed.data.status;
   if (parsed.data.discountPercent !== undefined) updates.discountPercent = String(parsed.data.discountPercent);
   if (parsed.data.difficultyFactor !== undefined) updates.difficultyFactor = String(parsed.data.difficultyFactor);
+  if (parsed.data.profitMargin !== undefined) updates.profitMargin = String(parsed.data.profitMargin);
   if (parsed.data.notes !== undefined) updates.notes = parsed.data.notes;
 
   const [quote] = await db.update(quotesTable).set(updates).where(eq(quotesTable.id, params.data.id)).returning();
@@ -158,11 +162,12 @@ router.patch("/quotes/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  if (parsed.data.discountPercent !== undefined || parsed.data.difficultyFactor !== undefined) {
+  if (parsed.data.discountPercent !== undefined || parsed.data.difficultyFactor !== undefined || parsed.data.profitMargin !== undefined) {
     await recalcAndSaveQuote(
       params.data.id,
       parseFloat(quote.discountPercent),
-      parseFloat(quote.difficultyFactor)
+      parseFloat(quote.difficultyFactor),
+      parseFloat(quote.profitMargin),
     );
   }
 
@@ -202,17 +207,18 @@ router.post("/quotes/:id/duplicate", async (req, res): Promise<void> => {
     quoteNumber,
     clientName: original.clientName + " (Copy)",
     zone: original.zone,
-    areaSqm: original.areaSqm,
+    areaSqm: String(original.areaSqm),
     packageId: original.packageId,
-    discountPercent: original.discountPercent,
-    difficultyFactor: original.difficultyFactor,
+    discountPercent: String(original.discountPercent),
+    difficultyFactor: String(original.difficultyFactor),
+    profitMargin: String(original.profitMargin),
     notes: original.notes,
-    totalMaterialCost: original.totalMaterialCost,
-    totalLaborCost: original.totalLaborCost,
-    subtotal: original.subtotal,
-    vatAmount: original.vatAmount,
-    finalPrice: original.finalPrice,
-    estimatedDays: original.estimatedDays,
+    totalMaterialCost: String(original.totalMaterialCost),
+    totalLaborCost: String(original.totalLaborCost),
+    subtotal: String(original.subtotal),
+    vatAmount: String(original.vatAmount),
+    finalPrice: String(original.finalPrice),
+    estimatedDays: String(original.estimatedDays),
   }).returning();
 
   for (const item of original.items) {
@@ -221,14 +227,15 @@ router.post("/quotes/:id/duplicate", async (req, res): Promise<void> => {
       itemId: item.itemId,
       description: item.description,
       unitType: item.unitType,
-      quantity: item.quantity,
-      materialRate: item.materialRate,
-      laborRate: item.laborRate,
-      productivityRate: item.productivityRate,
-      materialCost: item.materialCost,
-      laborCost: item.laborCost,
-      totalCost: item.totalCost,
-      durationDays: item.durationDays,
+      itemType: item.itemType,
+      quantity: String(item.quantity),
+      materialRate: String(item.materialRate),
+      laborRate: String(item.laborRate),
+      productivityRate: String(item.productivityRate),
+      materialCost: String(item.materialCost),
+      laborCost: String(item.laborCost),
+      totalCost: String(item.totalCost),
+      durationDays: String(item.durationDays),
       sortOrder: item.sortOrder,
     });
   }
@@ -279,17 +286,19 @@ router.post("/quotes/:quoteId/items", async (req, res): Promise<void> => {
 
   const costs = calcItemCosts({
     unitType: item.unitType as "per_m2" | "fixed",
+    itemType: item.itemType,
     quantity: qty,
     materialRate: matRate,
     laborRate: labRate,
     productivityRate: prodRate,
   });
 
-  const [qi] = await db.insert(quoteItemsTable).values({
+  await db.insert(quoteItemsTable).values({
     quoteId: params.data.quoteId,
     itemId: parsed.data.itemId,
     description: item.description,
     unitType: item.unitType,
+    itemType: item.itemType,
     quantity: String(qty),
     materialRate: String(matRate),
     laborRate: String(labRate),
@@ -299,10 +308,11 @@ router.post("/quotes/:quoteId/items", async (req, res): Promise<void> => {
     totalCost: String(costs.totalCost),
     durationDays: String(costs.durationDays),
     sortOrder: parsed.data.sortOrder ?? 0,
-  }).returning();
+  });
 
-  await recalcAndSaveQuote(params.data.quoteId, parseFloat(quote.discountPercent), parseFloat(quote.difficultyFactor));
-  res.status(201).json(qi);
+  await recalcAndSaveQuote(params.data.quoteId, parseFloat(quote.discountPercent), parseFloat(quote.difficultyFactor), parseFloat(quote.profitMargin));
+  const detail = await buildQuoteDetail(params.data.quoteId);
+  res.status(201).json(GetQuoteResponse.parse(detail));
 });
 
 router.patch("/quotes/:quoteId/items/:quoteItemId", async (req, res): Promise<void> => {
@@ -330,6 +340,7 @@ router.patch("/quotes/:quoteId/items/:quoteItemId", async (req, res): Promise<vo
 
   const costs = calcItemCosts({
     unitType: existing.unitType as "per_m2" | "fixed",
+    itemType: existing.itemType,
     quantity: qty,
     materialRate: matRate,
     laborRate: labRate,
@@ -348,14 +359,15 @@ router.patch("/quotes/:quoteId/items/:quoteItemId", async (req, res): Promise<vo
   };
   if (parsed.data.sortOrder !== undefined) updates.sortOrder = parsed.data.sortOrder;
 
-  const [qi] = await db.update(quoteItemsTable).set(updates).where(eq(quoteItemsTable.id, params.data.quoteItemId)).returning();
+  await db.update(quoteItemsTable).set(updates).where(eq(quoteItemsTable.id, params.data.quoteItemId));
 
   const [quote] = await db.select().from(quotesTable).where(eq(quotesTable.id, params.data.quoteId));
   if (quote) {
-    await recalcAndSaveQuote(params.data.quoteId, parseFloat(quote.discountPercent), parseFloat(quote.difficultyFactor));
+    await recalcAndSaveQuote(params.data.quoteId, parseFloat(quote.discountPercent), parseFloat(quote.difficultyFactor), parseFloat(quote.profitMargin));
   }
 
-  res.json(qi);
+  const detail = await buildQuoteDetail(params.data.quoteId);
+  res.json(detail);
 });
 
 router.delete("/quotes/:quoteId/items/:quoteItemId", async (req, res): Promise<void> => {
@@ -372,10 +384,11 @@ router.delete("/quotes/:quoteId/items/:quoteItemId", async (req, res): Promise<v
 
   const [quote] = await db.select().from(quotesTable).where(eq(quotesTable.id, params.data.quoteId));
   if (quote) {
-    await recalcAndSaveQuote(params.data.quoteId, parseFloat(quote.discountPercent), parseFloat(quote.difficultyFactor));
+    await recalcAndSaveQuote(params.data.quoteId, parseFloat(quote.discountPercent), parseFloat(quote.difficultyFactor), parseFloat(quote.profitMargin));
   }
 
-  res.sendStatus(204);
+  const detail = await buildQuoteDetail(params.data.quoteId);
+  res.json(detail);
 });
 
 export default router;
