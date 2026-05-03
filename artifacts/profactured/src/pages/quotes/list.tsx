@@ -47,13 +47,13 @@ export default function QuotesList() {
 
   const handleDuplicateConfirm = async () => {
     if (!dupTarget) return;
-    const result = await duplicateQuote.mutateAsync({
+    const result = await (duplicateQuote.mutateAsync as Function)({
       id: dupTarget.id,
       data: {
         clientName: dupClientName.trim() || undefined,
         areaSqm: parseFloat(dupArea) || undefined,
         discountPercent: parseFloat(dupDiscount) !== dupTarget.discountPercent ? parseFloat(dupDiscount) : undefined,
-      } as never,
+      },
     });
     queryClient.invalidateQueries({ queryKey: getListQuotesQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetDashboardStatsQueryKey() });

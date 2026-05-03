@@ -26,7 +26,7 @@ function SystemCard({ pkg }: { pkg: { id: number; code: string; name: string; zo
 
   const phases = ["Preparation", "Waterproofing", "Finishing"];
 
-  const itemsByPhase = (detail?.items ?? []).reduce<Record<string, typeof detail.items>>((acc, pi) => {
+  const itemsByPhase = (detail?.items ?? []).reduce<Record<string, NonNullable<typeof detail>["items"]>>((acc, pi) => {
     const phase = pi.item.phase ?? "Unassigned";
     if (!acc[phase]) acc[phase] = [];
     acc[phase].push(pi);

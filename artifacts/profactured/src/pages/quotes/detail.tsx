@@ -90,13 +90,13 @@ export default function QuoteDetail() {
 
   const handleDuplicateConfirm = async () => {
     if (!quote) return;
-    const result = await duplicateQuote.mutateAsync({
+    const result = await (duplicateQuote.mutateAsync as Function)({
       id: quoteId,
       data: {
         clientName: dupClientName.trim() || undefined,
         areaSqm: parseFloat(dupArea) || undefined,
         discountPercent: parseFloat(dupDiscount) !== parseFloat(String(quote.discountPercent)) ? parseFloat(dupDiscount) : undefined,
-      } as never,
+      },
     });
     invalidate();
     toast({ title: `Quote duplicated as ${result.quoteNumber}` });

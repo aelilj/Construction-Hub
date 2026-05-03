@@ -1,0 +1,205 @@
+Build a full authentication and onboarding system for the existing construction quotation web app.
+
+⸻
+
+1. Login / Signup System
+
+Create a modern authentication system with:
+
+* Login page (email + password)
+* Signup page (email + password + confirm password)
+* Forgot password option (optional but recommended)
+
+UI must be clean, professional, and suitable for a construction SaaS platform.
+
+⸻
+
+2. Onboarding Flow (After Signup)
+
+After registration, the user must complete onboarding before accessing the dashboard.
+
+⸻
+
+Step 1: User Type Selection
+
+Ask:
+
+“Who are you registering as?”
+
+* Company
+* Individual (personal use)
+
+This must determine system behavior.
+
+⸻
+
+Step 2: Purpose of Registration
+
+Ask:
+
+“Why are you registering?”
+Options:
+
+* Creating quotations for clients
+* Managing construction projects
+* Personal use / learning
+* Other (text input)
+
+Store in user profile.
+
+⸻
+
+Step 3: Auto System Setup Based on Answers
+
+If Company:
+
+* Enable full quotation system
+* Enable internal costing mode
+* Enable company settings (logo, VAT, terms, branding)
+* Enable multi-project + multi-client tracking
+
+If Individual:
+
+* Simplified interface
+* Hide advanced costing by default
+* No requirement for company settings
+* Basic quote generation mode
+
+⸻
+
+3. Currency System (VERY IMPORTANT)
+
+Rule:
+
+All pricing in the entire system MUST use:
+
+🇸🇦 Saudi Riyal (SAR)
+
+* Currency must be fixed to SAR (no other currencies allowed in calculations)
+* All totals, subtotals, VAT, and internal costing must be in Saudi Riyals
+
+⸻
+
+Saudi Riyal Symbol Requirement
+
+Use the official Saudi Riyal symbol:
+
+﷼
+
+* Must be displayed next to all prices in UI and PDFs
+* Example:
+    * ﷼1,250.00
+* It must visually behave like:
+    * $ USD
+    * € EUR
+
+⸻
+
+Currency Rules:
+
+* No currency switching allowed
+* No mixed currencies
+* All stored values must be in SAR only
+* Formatting must be consistent across:
+    * Quotes
+    * Internal costing
+    * PDFs
+    * UI displays
+
+⸻
+
+4. Saudi Market Pricing Logic (VERY IMPORTANT BUSINESS RULE)
+
+All pricing inputs, calculations, and suggested pricing must be aligned with Saudi construction market standards.
+
+Requirements:
+
+* Pricing must be realistic for Saudi Arabia (Jeddah / Riyadh / Makkah market range)
+* System should not generate unrealistic global pricing
+* Default unit rates (if system suggests or pre-fills) must reflect:
+    * Local labor costs in Saudi Arabia
+    * Material pricing in Saudi suppliers
+    * Contractor market averages
+
+Optional (if possible):
+
+Add a “pricing intelligence layer”:
+
+* Suggest typical price ranges per service type
+* Example:
+    * Waterproofing
+    * Epoxy flooring
+    * Painting
+    * Concrete repair
+
+⸻
+
+5. Language System (EN / AR Toggle)
+
+Add a global language switch:
+
+Requirements:
+
+* Visible button at top-right: EN / AR
+* One-click toggle between English and Arabic
+* Persist user choice (database or local storage)
+* Apply across entire system:
+    * UI text
+    * Forms
+    * Buttons
+    * PDFs (if possible)
+
+Arabic Support:
+
+* Must support RTL layout properly
+* UI should flip direction when Arabic is active
+* Maintain readability and spacing
+
+⸻
+
+6. Database/User Model Updates
+
+Extend user schema:
+
+* userType: “company” | “individual”
+* registrationPurpose: string
+* language: “en” | “ar”
+* currency: always “SAR”
+* onboardingCompleted: boolean
+
+⸻
+
+7. Access Control Rule
+
+* Users CANNOT access dashboard until onboarding is completed
+* System must auto-redirect incomplete users to onboarding
+
+⸻
+
+8. UX Requirements
+
+* Step-by-step onboarding (not a single long form)
+* Progress indicator (Step 1 / Step 2 / Step 3)
+* Mobile responsive (important for field contractors)
+* Clean SaaS-style UI
+* Fast transitions between steps
+
+⸻
+
+9. Bonus Enhancements (Optional but recommended)
+
+* Remember login session
+* Auto language detection based on browser (default EN or AR)
+* Save onboarding progress if user leaves mid-process
+* Role-based feature visibility (company vs individual)
+
+⸻
+
+🔥 End Goal of This System
+
+Create a construction quotation platform that is:
+
+* Saudi-market accurate 🇸🇦
+* Professionally structured like SaaS tools
+* Easy for contractors to use on-site
+* Scalable for real business use
