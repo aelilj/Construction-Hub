@@ -1,0 +1,251 @@
+Enhance the existing quotation system by upgrading the public quote page, WhatsApp messaging system, and pricing structure to significantly increase conversion rates and average order value.
+
+⸻
+
+1. PUBLIC QUOTE PAGE (HIGH-CONVERSION REDESIGN)
+
+Redesign the public quote page to be a sales-focused conversion page, not just a document viewer.
+
+⸻
+
+1.1 Header Section
+
+* Display company logo prominently (top left or center)
+* Company name and tagline:
+    “Professional Construction & Waterproofing Solutions”
+
+⸻
+
+1.2 Client & Quote Info
+
+Show:
+
+* Client name
+* Quote date
+* Project location (if available)
+* Validity notice:
+    “This quotation is valid for 7 days from the issue date”
+
+⸻
+
+1.3 PRICE EMPHASIS SECTION (CRITICAL)
+
+Make total price visually dominant:
+
+* Label: “TOTAL AMOUNT”
+* Large bold price in SAR:
+    ﷼ X,XXX
+
+Under it:
+
+* VAT included
+* Final price confirmation
+
+This section must visually stand out more than any other part of the page.
+
+⸻
+
+1.4 “WHY CHOOSE US” TRUST SECTION
+
+Add a structured bullet list:
+
+* Professional execution with high-quality materials
+* Experienced waterproofing & epoxy specialists
+* Warranty provided on major works
+* Clean and timely delivery
+* Transparent pricing with no hidden costs
+
+⸻
+
+1.5 SCOPE OF WORK (STRUCTURED)
+
+Organize scope into sections:
+
+* Surface Preparation
+* Application
+* Protection
+* Finishing
+
+Each section uses clean bullet points.
+
+⸻
+
+1.6 OPTIONAL ADD-ONS (UPSELL SECTION)
+
+Add expandable or visible section:
+
+* Extra waterproof layer (+ ﷼X)
+* Premium epoxy finish (+ ﷼X)
+* Crack repair treatment (+ ﷼X)
+
+Clearly marked as optional upgrades.
+
+⸻
+
+1.7 BEFORE / AFTER SECTION (OPTIONAL)
+
+If images exist:
+
+* Show up to 3 project images
+* Label: “Previous Work Examples”
+
+⸻
+
+1.8 ACCEPTANCE SECTION (CONVERSION AREA)
+
+Add a strong call-to-action:
+
+Button:
+
+“Accept Quotation”
+
+Include:
+
+* Name input field
+* Signature canvas (optional)
+* Checkbox:
+    “I agree to the terms and accept this quotation”
+
+On submission:
+
+* Update status → “accepted”
+* Store acceptedByName, acceptedAt, signatureData
+
+⸻
+
+1.9 URGENCY MESSAGE
+
+Display:
+“This quotation is valid for a limited time. Prices and availability may change after expiration.”
+
+⸻
+
+1.10 SUPPORT BUTTON
+
+Add WhatsApp contact button:
+“Need changes? Contact us instantly”
+
+⸻
+
+2. WHATSAPP SYSTEM (IMPROVED MESSAGING FLOW)
+
+2.1 Send via WhatsApp Button
+
+When sending a quote:
+
+* Generate unique public link
+* Open WhatsApp with:
+
+Message:
+“Hello 👋
+Please find your quotation below:
+[QUOTE_LINK]”
+
+⸻
+
+2.2 Follow-up Automation Messages
+
+If NOT viewed after 24h:
+
+“Hello 👋 Just checking if you received the quotation. Let me know if you need anything.”
+
+If viewed but not accepted:
+
+“I noticed you viewed the quotation. Let me know if you’d like any adjustments 👍”
+
+Final follow-up (3 days):
+
+“Just following up on your quotation. I can prioritize your project if you’d like to proceed this week.”
+
+⸻
+
+3. 3-TIER PRICING SYSTEM (MAJOR BUSINESS FEATURE)
+
+Implement three pricing options for every quote:
+
+⸻
+
+🟢 BASIC
+
+Positioning:
+“Cost-effective solution for standard requirements”
+
+Includes:
+
+* Basic preparation
+* Standard application
+* No premium finishing
+* Standard warranty
+
+Lowest price tier
+
+⸻
+
+🟡 STANDARD (DEFAULT)
+
+Positioning:
+“Best balance of quality and durability”
+
+Includes:
+
+* Full preparation
+* High-quality application
+* Protective coating
+* Standard warranty
+
+This should be the default selected option.
+
+⸻
+
+🔴 PREMIUM
+
+Positioning:
+“Maximum durability and long-term protection”
+
+Includes:
+
+* Deep preparation
+* Premium materials
+* Extra protective layers
+* Enhanced finishing
+* Extended warranty
+
+Highest margin option
+
+⸻
+
+UI REQUIREMENT:
+
+* Show all 3 options on public quote page
+* Highlight STANDARD visually as “Recommended”
+* PREMIUM should look premium visually
+* BASIC should be minimal
+
+⸻
+
+4. BUSINESS LOGIC IMPROVEMENTS
+
+* Ensure all prices are in Saudi Riyals (﷼)
+* Pricing structure must support all 3 tiers per quote
+* Allow selection of tier before acceptance
+* Store selected tier in database
+
+⸻
+
+5. FINAL GOAL
+
+Transform the system into a conversion-optimized quotation engine that:
+
+* Builds trust instantly
+* Guides client decision-making
+* Increases average order value via tiered pricing
+* Enables fast acceptance via WhatsApp
+* Tracks full client journey (sent → viewed → accepted)
+
+⸻
+
+🔥 RESULT
+
+The system should behave like:
+
+A sales-driven quotation platform, not just a PDF generator.

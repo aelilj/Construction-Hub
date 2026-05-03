@@ -204,7 +204,7 @@ export default function QuoteDetail() {
       const result = await (shareQuote.mutateAsync as Function)({ id: quoteId });
       invalidate();
       const message = encodeURIComponent(
-        `السلام عليكم ${quote.clientName}،\n\nيمكنكم الاطلاع على عرض الأسعار الخاص بكم (${quote.quoteNumber}) عبر الرابط التالي:\n${result.shareUrl}\n\nشكراً لثقتكم بنا.`
+        `Hello 👋\n\nPlease find your quotation below:\n${result.shareUrl}\n\nLet me know if you have any questions or need any adjustments.`
       );
       window.open(`https://wa.me/?text=${message}`, "_blank");
       toast({ title: "Share link generated — WhatsApp opening..." });

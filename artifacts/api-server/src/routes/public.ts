@@ -89,12 +89,19 @@ router.post("/public/quotes/:publicLinkId/accept", async (req, res): Promise<voi
     return;
   }
 
+  const body = req.body as { selectedTier?: string };
+  const selectedTier = ["basic", "standard", "premium"].includes(body.selectedTier ?? "") ? body.selectedTier : "standard";
+
   const [quote] = await db
     .select()
     .from(quotesTable)
     .where(eq(quotesTable.publicLinkId, publicLinkId));
   if (!quote) {
     res.status(404).json({ error: "Quote not found" });
+    return;
+  }
+  if (quote.status === "accepted") {
+    res.json({ success: true });
     return;
   }
 
@@ -104,11 +111,11 @@ router.post("/public/quotes/:publicLinkId/accept", async (req, res): Promise<voi
       status: "accepted",
       acceptedAt: new Date(),
       acceptedByName: parsed.data.acceptedByName,
-      signatureData: parsed.data.signatureData,
+      signatureData: parsed.data.signatureData ?? null,
     })
     .where(eq(quotesTable.publicLinkId, publicLinkId));
 
-  res.json({ success: true });
+  res.json({ success: true, selectedTier });
 });
 
 export default router;
