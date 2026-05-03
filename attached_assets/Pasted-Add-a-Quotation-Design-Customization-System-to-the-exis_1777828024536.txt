@@ -1,0 +1,223 @@
+Add a Quotation Design & Customization System to the existing Quotes page.
+
+⸻
+
+1. Entry Point (Quotes Page)
+
+On the Quotes page, add a clearly visible button:
+
+“Customize Design” or “Edit Layout”
+
+When clicked:
+
+* Opens a Design Editor (modal or full page)
+* Loads the selected quote into a visual editor
+
+⸻
+
+2. Visual Drag-and-Drop Layout Editor (CORE FEATURE)
+
+Create a drag-and-drop editor that allows the user to fully customize the quotation layout.
+
+Editable Elements:
+
+Each of the following must be a movable block:
+
+* Company Logo
+* Company Info (name, phone, email, VAT)
+* Quote Title
+* Quote Number
+* Date
+* Customer Information
+* Scope of Work
+* Phases / Sections
+* Pricing Summary (Subtotal, VAT, Total)
+* Payment Terms
+* Terms & Conditions
+* Signature Section
+
+⸻
+
+Editor Capabilities:
+
+🟢 Drag & Move
+
+* User can drag elements anywhere on the page
+* Snap-to-grid or alignment guides (optional but recommended)
+
+🟢 Resize
+
+* Resize blocks (especially logo, tables, text sections)
+
+🟢 Show / Hide
+
+* Toggle visibility of sections (e.g. hide terms or signature)
+
+🟢 Reorder
+
+* Change vertical order easily
+
+⸻
+
+3. Style Presets System (IMPORTANT)
+
+Add a section:
+
+“Choose Template Style”
+
+Provide multiple prebuilt styles such as:
+
+* Modern Corporate
+* Minimal Clean
+* Luxury / Premium
+* Classic Contractor
+* Bold / High-Contrast
+
+⸻
+
+Style Behavior:
+
+* Clicking a style instantly previews it
+* Applies:
+    * Fonts
+    * Colors
+    * Layout spacing
+    * Section styles
+    * Divider styles
+
+⸻
+
+🔴 Critical Requirement:
+
+Your company logo must automatically appear in ALL styles
+
+* Each template must dynamically inject:
+    * Logo
+    * Company name
+    * Contact info
+
+So user sees real preview, not dummy data.
+
+⸻
+
+4. Live Preview System
+
+Split the screen into:
+
+Left Side:
+
+* Controls (layout + styles)
+
+Right Side:
+
+* Live PDF-like preview of the quotation
+
+Changes must reflect instantly:
+
+* Move logo → preview updates
+* Change style → preview updates
+* Hide section → preview updates
+
+⸻
+
+5. Save Custom Layouts
+
+Allow user to:
+
+Save Layout as Template
+
+* “My Template 1”
+* “Client Formal”
+* “Luxury Style”
+
+Store in database:
+
+* Layout positions
+* Selected style
+* Visibility settings
+
+⸻
+
+Apply Saved Layout:
+
+* User can reuse saved templates for new quotes
+
+⸻
+
+6. Reset Option
+
+Add:
+
+* “Reset to Default Layout”
+
+⸻
+
+7. PDF Generation Integration
+
+When exporting PDF:
+
+* Use the customized layout exactly
+* Maintain:
+    * Positions
+    * Styles
+    * Visibility settings
+
+⸻
+
+8. Database Requirements
+
+Create structure for:
+
+Layout Config:
+
+* element positions (x, y)
+* width / height
+* visibility
+* order
+* selected style
+
+Style Config:
+
+* font family
+* colors
+* spacing
+* header style
+
+⸻
+
+9. UX Requirements
+
+* Smooth drag experience (no lag)
+* Clean UI (similar to Canva or simple page builders)
+* Mobile-friendly (basic support at least)
+* No clutter — keep it intuitive
+
+⸻
+
+10. Permissions / Behavior
+
+* Customization available per quote
+* Option to apply layout globally (default template)
+* Works for both:
+    * Client version
+    * Internal version
+
+⸻
+
+11. Bonus Features (Optional but Powerful)
+
+* Grid toggle (show layout grid)
+* Alignment snapping (center, edges)
+* Duplicate elements
+* Lock element position
+
+⸻
+
+🔥 Final Goal
+
+Build a visual quotation designer where the user can:
+
+* Fully control layout
+* Choose styles instantly
+* See real-time previews with their own branding
+* Generate professional, customized PDFs
