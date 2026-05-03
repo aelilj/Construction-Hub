@@ -1,0 +1,70 @@
+export function coerceNum(v: unknown): number {
+  if (typeof v === "number") return v;
+  if (v === null || v === undefined) return 0;
+  return parseFloat(String(v));
+}
+
+export function coerceDate(v: unknown): string {
+  if (v instanceof Date) return v.toISOString();
+  return String(v);
+}
+
+export function serializeItem(item: Record<string, unknown>) {
+  return {
+    ...item,
+    materialRate: coerceNum(item.materialRate),
+    laborRate: coerceNum(item.laborRate),
+    productivityRate: coerceNum(item.productivityRate),
+    createdAt: coerceDate(item.createdAt),
+    updatedAt: coerceDate(item.updatedAt),
+  };
+}
+
+export function serializePackage(pkg: Record<string, unknown>) {
+  return {
+    ...pkg,
+    createdAt: coerceDate(pkg.createdAt),
+    updatedAt: coerceDate(pkg.updatedAt),
+  };
+}
+
+export function serializeQuote(quote: Record<string, unknown>) {
+  return {
+    ...quote,
+    areaSqm: coerceNum(quote.areaSqm),
+    discountPercent: coerceNum(quote.discountPercent),
+    difficultyFactor: coerceNum(quote.difficultyFactor),
+    totalMaterialCost: coerceNum(quote.totalMaterialCost),
+    totalLaborCost: coerceNum(quote.totalLaborCost),
+    subtotal: coerceNum(quote.subtotal),
+    vatAmount: coerceNum(quote.vatAmount),
+    finalPrice: coerceNum(quote.finalPrice),
+    estimatedDays: coerceNum(quote.estimatedDays),
+    createdAt: coerceDate(quote.createdAt),
+    updatedAt: coerceDate(quote.updatedAt),
+  };
+}
+
+export function serializeQuoteItem(qi: Record<string, unknown>) {
+  return {
+    ...qi,
+    quantity: coerceNum(qi.quantity),
+    materialRate: coerceNum(qi.materialRate),
+    laborRate: coerceNum(qi.laborRate),
+    productivityRate: coerceNum(qi.productivityRate),
+    materialCost: coerceNum(qi.materialCost),
+    laborCost: coerceNum(qi.laborCost),
+    totalCost: coerceNum(qi.totalCost),
+    durationDays: coerceNum(qi.durationDays),
+    sortOrder: coerceNum(qi.sortOrder),
+    createdAt: coerceDate(qi.createdAt),
+    updatedAt: coerceDate(qi.updatedAt),
+  };
+}
+
+export function serializeQuoteDetail(quote: Record<string, unknown> & { items?: Record<string, unknown>[] }) {
+  return {
+    ...serializeQuote(quote),
+    items: (quote.items ?? []).map(serializeQuoteItem),
+  };
+}

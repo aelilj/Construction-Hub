@@ -1,0 +1,52 @@
+import { pgTable, text, serial, timestamp, numeric, integer, pgEnum } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+import { packagesTable } from "./packages";
+import { itemsTable, unitTypeEnum } from "./items";
+
+export const quoteStatusEnum = pgEnum("quote_status", ["draft", "sent", "accepted", "rejected"]);
+
+export const quotesTable = pgTable("quotes", {
+  id: serial("id").primaryKey(),
+  quoteNumber: text("quote_number").notNull().unique(),
+  clientName: text("client_name").notNull(),
+  zone: text("zone").notNull(),
+  areaSqm: numeric("area_sqm", { precision: 12, scale: 4 }).notNull().default("0"),
+  packageId: integer("package_id").references(() => packagesTable.id, { onDelete: "set null" }),
+  status: quoteStatusEnum("status").notNull().default("draft"),
+  discountPercent: numeric("discount_percent", { precision: 5, scale: 2 }).notNull().default("0"),
+  difficultyFactor: numeric("difficulty_factor", { precision: 5, scale: 3 }).notNull().default("1"),
+  notes: text("notes"),
+  totalMaterialCost: numeric("total_material_cost", { precision: 14, scale: 4 }).notNull().default("0"),
+  totalLaborCost: numeric("total_labor_cost", { precision: 14, scale: 4 }).notNull().default("0"),
+  subtotal: numeric("subtotal", { precision: 14, scale: 4 }).notNull().default("0"),
+  vatAmount: numeric("vat_amount", { precision: 14, scale: 4 }).notNull().default("0"),
+  finalPrice: numeric("final_price", { precision: 14, scale: 4 }).notNull().default("0"),
+  estimatedDays: numeric("estimated_days", { precision: 10, scale: 2 }).notNull().default("0"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+});
+
+export const quoteItemsTable = pgTable("quote_items", {
+  id: serial("id").primaryKey(),
+  quoteId: integer("quote_id").notNull().references(() => quotesTable.id, { onDelete: "cascade" }),
+  itemId: integer("item_id").notNull().references(() => itemsTable.id, { onDelete: "restrict" }),
+  description: text("description").notNull(),
+  unitType: unitTypeEnum("unit_type").notNull(),
+  quantity: numeric("quantity", { precision: 12, scale: 4 }).notNull().default("0"),
+  materialRate: numeric("material_rate", { precision: 12, scale: 4 }).notNull().default("0"),
+  laborRate: numeric("labor_rate", { precision: 12, scale: 4 }).notNull().default("0"),
+  productivityRate: numeric("productivity_rate", { precision: 12, scale: 4 }).notNull().default("1"),
+  materialCost: numeric("material_cost", { precision: 14, scale: 4 }).notNull().default("0"),
+  laborCost: numeric("labor_cost", { precision: 14, scale: 4 }).notNull().default("0"),
+  totalCost: numeric("total_cost", { precision: 14, scale: 4 }).notNull().default("0"),
+  durationDays: numeric("duration_days", { precision: 10, scale: 2 }).notNull().default("0"),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+export const insertQuoteSchema = createInsertSchema(quotesTable).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertQuoteItemSchema = createInsertSchema(quoteItemsTable).omit({ id: true });
+
+export type InsertQuote = z.infer<typeof insertQuoteSchema>;
+export type Quote = typeof quotesTable.$inferSelect;
+export type QuoteItem = typeof quoteItemsTable.$inferSelect;

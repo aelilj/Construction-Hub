@@ -3,20 +3,32 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: ProFactured Construction Quotation API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: items
+    description: Catalogue items (materials/labour units)
+  - name: packages
+    description: Quotation packages (groups of items)
+  - name: package-items
+    description: Items within a package
+  - name: quotes
+    description: Client quotations
+  - name: quote-items
+    description: Line items in a quote
+  - name: stats
+    description: Dashboard aggregates
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +36,493 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── ITEMS ───────────────────────────────────────────────────────────────────
+  /items:
+    get:
+      operationId: listItems
+      tags: [items]
+      summary: List all catalogue items
+      responses:
+        "200":
+          description: List of items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Item"
+    post:
+      operationId: createItem
+      tags: [items]
+      summary: Create a catalogue item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateItemBody"
+      responses:
+        "201":
+          description: Created item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+
+  /items/{id}:
+    get:
+      operationId: getItem
+      tags: [items]
+      summary: Get a single item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateItem
+      tags: [items]
+      summary: Update a catalogue item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateItemBody"
+      responses:
+        "200":
+          description: Updated item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteItem
+      tags: [items]
+      summary: Delete a catalogue item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── PACKAGES ────────────────────────────────────────────────────────────────
+  /packages:
+    get:
+      operationId: listPackages
+      tags: [packages]
+      summary: List all packages
+      responses:
+        "200":
+          description: List of packages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Package"
+    post:
+      operationId: createPackage
+      tags: [packages]
+      summary: Create a package
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePackageBody"
+      responses:
+        "201":
+          description: Created package
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Package"
+
+  /packages/{id}:
+    get:
+      operationId: getPackage
+      tags: [packages]
+      summary: Get a package with its items
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Package with items
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PackageDetail"
+        "404":
+          description: Not found
+    patch:
+      operationId: updatePackage
+      tags: [packages]
+      summary: Update a package
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePackageBody"
+      responses:
+        "200":
+          description: Updated package
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Package"
+        "404":
+          description: Not found
+    delete:
+      operationId: deletePackage
+      tags: [packages]
+      summary: Delete a package
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── PACKAGE ITEMS ───────────────────────────────────────────────────────────
+  /packages/{packageId}/items:
+    get:
+      operationId: listPackageItems
+      tags: [package-items]
+      summary: List items in a package
+      parameters:
+        - name: packageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Package items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PackageItem"
+    post:
+      operationId: addPackageItem
+      tags: [package-items]
+      summary: Add an item to a package
+      parameters:
+        - name: packageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddPackageItemBody"
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PackageItem"
+
+  /packages/{packageId}/items/{itemId}:
+    delete:
+      operationId: removePackageItem
+      tags: [package-items]
+      summary: Remove an item from a package
+      parameters:
+        - name: packageId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Removed
+
+  # ─── QUOTES ──────────────────────────────────────────────────────────────────
+  /quotes:
+    get:
+      operationId: listQuotes
+      tags: [quotes]
+      summary: List all quotes
+      responses:
+        "200":
+          description: List of quotes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Quote"
+    post:
+      operationId: createQuote
+      tags: [quotes]
+      summary: Create a new quote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateQuoteBody"
+      responses:
+        "201":
+          description: Created quote
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteDetail"
+
+  /quotes/{id}:
+    get:
+      operationId: getQuote
+      tags: [quotes]
+      summary: Get a quote with all line items
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Full quote detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteDetail"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateQuote
+      tags: [quotes]
+      summary: Update quote metadata
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateQuoteBody"
+      responses:
+        "200":
+          description: Updated quote
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteDetail"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteQuote
+      tags: [quotes]
+      summary: Delete a quote
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /quotes/{id}/duplicate:
+    post:
+      operationId: duplicateQuote
+      tags: [quotes]
+      summary: Duplicate an existing quote
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "201":
+          description: Duplicated quote
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteDetail"
+        "404":
+          description: Not found
+
+  # ─── QUOTE ITEMS ─────────────────────────────────────────────────────────────
+  /quotes/{quoteId}/items:
+    get:
+      operationId: listQuoteItems
+      tags: [quote-items]
+      summary: List line items in a quote
+      parameters:
+        - name: quoteId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Quote line items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuoteItem"
+    post:
+      operationId: addQuoteItem
+      tags: [quote-items]
+      summary: Add a line item to a quote
+      parameters:
+        - name: quoteId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddQuoteItemBody"
+      responses:
+        "201":
+          description: Added line item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteItem"
+
+  /quotes/{quoteId}/items/{quoteItemId}:
+    patch:
+      operationId: updateQuoteItem
+      tags: [quote-items]
+      summary: Update a quote line item
+      parameters:
+        - name: quoteId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: quoteItemId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateQuoteItemBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteItem"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteQuoteItem
+      tags: [quote-items]
+      summary: Remove a line item from a quote
+      parameters:
+        - name: quoteId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: quoteItemId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Removed
+
+  # ─── STATS ───────────────────────────────────────────────────────────────────
+  /stats/dashboard:
+    get:
+      operationId: getDashboardStats
+      tags: [stats]
+      summary: Dashboard aggregates (totals, counts)
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /stats/recent-quotes:
+    get:
+      operationId: getRecentQuotes
+      tags: [stats]
+      summary: Last 5 quotes with totals
+      responses:
+        "200":
+          description: Recent quotes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RecentQuote"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +533,508 @@ components:
       required:
         - status
 
+    # ── Items ──────────────────────────────────────────────────────────────────
+    Item:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        description:
+          type: string
+        unitType:
+          type: string
+          enum: [per_m2, fixed]
+        category:
+          type: string
+        materialRate:
+          type: number
+        laborRate:
+          type: number
+        productivityRate:
+          type: number
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - code
+        - description
+        - unitType
+        - category
+        - materialRate
+        - laborRate
+        - productivityRate
+        - createdAt
+        - updatedAt
+
+    CreateItemBody:
+      type: object
+      properties:
+        code:
+          type: string
+        description:
+          type: string
+        unitType:
+          type: string
+          enum: [per_m2, fixed]
+        category:
+          type: string
+        materialRate:
+          type: number
+        laborRate:
+          type: number
+        productivityRate:
+          type: number
+      required:
+        - code
+        - description
+        - unitType
+        - category
+        - materialRate
+        - laborRate
+        - productivityRate
+
+    UpdateItemBody:
+      type: object
+      properties:
+        code:
+          type: string
+        description:
+          type: string
+        unitType:
+          type: string
+          enum: [per_m2, fixed]
+        category:
+          type: string
+        materialRate:
+          type: number
+        laborRate:
+          type: number
+        productivityRate:
+          type: number
+
+    # ── Packages ───────────────────────────────────────────────────────────────
+    Package:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        zone:
+          type: string
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - code
+        - name
+        - zone
+        - description
+        - createdAt
+        - updatedAt
+
+    PackageDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        zone:
+          type: string
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PackageItem"
+      required:
+        - id
+        - code
+        - name
+        - zone
+        - description
+        - createdAt
+        - updatedAt
+        - items
+
+    CreatePackageBody:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        zone:
+          type: string
+        description:
+          type: ["string", "null"]
+      required:
+        - code
+        - name
+        - zone
+
+    UpdatePackageBody:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        zone:
+          type: string
+        description:
+          type: ["string", "null"]
+
+    PackageItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        packageId:
+          type: integer
+        itemId:
+          type: integer
+        sortOrder:
+          type: integer
+        item:
+          $ref: "#/components/schemas/Item"
+      required:
+        - id
+        - packageId
+        - itemId
+        - sortOrder
+        - item
+
+    AddPackageItemBody:
+      type: object
+      properties:
+        itemId:
+          type: integer
+        sortOrder:
+          type: integer
+      required:
+        - itemId
+
+    # ── Quotes ─────────────────────────────────────────────────────────────────
+    Quote:
+      type: object
+      properties:
+        id:
+          type: integer
+        quoteNumber:
+          type: string
+        clientName:
+          type: string
+        zone:
+          type: string
+        areaSqm:
+          type: number
+        packageId:
+          type: ["integer", "null"]
+        status:
+          type: string
+          enum: [draft, sent, accepted, rejected]
+        discountPercent:
+          type: number
+        difficultyFactor:
+          type: number
+        notes:
+          type: ["string", "null"]
+        totalMaterialCost:
+          type: number
+        totalLaborCost:
+          type: number
+        subtotal:
+          type: number
+        vatAmount:
+          type: number
+        finalPrice:
+          type: number
+        estimatedDays:
+          type: number
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - quoteNumber
+        - clientName
+        - zone
+        - areaSqm
+        - packageId
+        - status
+        - discountPercent
+        - difficultyFactor
+        - notes
+        - totalMaterialCost
+        - totalLaborCost
+        - subtotal
+        - vatAmount
+        - finalPrice
+        - estimatedDays
+        - createdAt
+        - updatedAt
+
+    QuoteDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        quoteNumber:
+          type: string
+        clientName:
+          type: string
+        zone:
+          type: string
+        areaSqm:
+          type: number
+        packageId:
+          type: ["integer", "null"]
+        status:
+          type: string
+          enum: [draft, sent, accepted, rejected]
+        discountPercent:
+          type: number
+        difficultyFactor:
+          type: number
+        notes:
+          type: ["string", "null"]
+        totalMaterialCost:
+          type: number
+        totalLaborCost:
+          type: number
+        subtotal:
+          type: number
+        vatAmount:
+          type: number
+        finalPrice:
+          type: number
+        estimatedDays:
+          type: number
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuoteItem"
+      required:
+        - id
+        - quoteNumber
+        - clientName
+        - zone
+        - areaSqm
+        - packageId
+        - status
+        - discountPercent
+        - difficultyFactor
+        - notes
+        - totalMaterialCost
+        - totalLaborCost
+        - subtotal
+        - vatAmount
+        - finalPrice
+        - estimatedDays
+        - createdAt
+        - updatedAt
+        - items
+
+    CreateQuoteBody:
+      type: object
+      properties:
+        clientName:
+          type: string
+        zone:
+          type: string
+        areaSqm:
+          type: number
+        packageId:
+          type: ["integer", "null"]
+        discountPercent:
+          type: number
+        difficultyFactor:
+          type: number
+        notes:
+          type: ["string", "null"]
+      required:
+        - clientName
+        - zone
+        - areaSqm
+
+    UpdateQuoteBody:
+      type: object
+      properties:
+        clientName:
+          type: string
+        zone:
+          type: string
+        areaSqm:
+          type: number
+        packageId:
+          type: ["integer", "null"]
+        status:
+          type: string
+          enum: [draft, sent, accepted, rejected]
+        discountPercent:
+          type: number
+        difficultyFactor:
+          type: number
+        notes:
+          type: ["string", "null"]
+
+    QuoteItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        quoteId:
+          type: integer
+        itemId:
+          type: integer
+        description:
+          type: string
+        unitType:
+          type: string
+          enum: [per_m2, fixed]
+        quantity:
+          type: number
+        materialRate:
+          type: number
+        laborRate:
+          type: number
+        productivityRate:
+          type: number
+        materialCost:
+          type: number
+        laborCost:
+          type: number
+        totalCost:
+          type: number
+        durationDays:
+          type: number
+        sortOrder:
+          type: integer
+      required:
+        - id
+        - quoteId
+        - itemId
+        - description
+        - unitType
+        - quantity
+        - materialRate
+        - laborRate
+        - productivityRate
+        - materialCost
+        - laborCost
+        - totalCost
+        - durationDays
+        - sortOrder
+
+    AddQuoteItemBody:
+      type: object
+      properties:
+        itemId:
+          type: integer
+        quantity:
+          type: number
+        materialRate:
+          type: number
+        laborRate:
+          type: number
+        productivityRate:
+          type: number
+        sortOrder:
+          type: integer
+      required:
+        - itemId
+        - quantity
+
+    UpdateQuoteItemBody:
+      type: object
+      properties:
+        quantity:
+          type: number
+        materialRate:
+          type: number
+        laborRate:
+          type: number
+        productivityRate:
+          type: number
+        sortOrder:
+          type: integer
+
+    # ── Stats ──────────────────────────────────────────────────────────────────
+    DashboardStats:
+      type: object
+      properties:
+        totalQuotes:
+          type: integer
+        draftQuotes:
+          type: integer
+        sentQuotes:
+          type: integer
+        acceptedQuotes:
+          type: integer
+        totalRevenuePipeline:
+          type: number
+        totalAcceptedRevenue:
+          type: number
+        totalPackages:
+          type: integer
+        totalItems:
+          type: integer
+      required:
+        - totalQuotes
+        - draftQuotes
+        - sentQuotes
+        - acceptedQuotes
+        - totalRevenuePipeline
+        - totalAcceptedRevenue
+        - totalPackages
+        - totalItems
+
+    RecentQuote:
+      type: object
+      properties:
+        id:
+          type: integer
+        quoteNumber:
+          type: string
+        clientName:
+          type: string
+        zone:
+          type: string
+        finalPrice:
+          type: number
+        status:
+          type: string
+          enum: [draft, sent, accepted, rejected]
+        createdAt:
+          type: string
+      required:
+        - id
+        - quoteNumber
+        - clientName
+        - zone
+        - finalPrice
+        - status
+        - createdAt

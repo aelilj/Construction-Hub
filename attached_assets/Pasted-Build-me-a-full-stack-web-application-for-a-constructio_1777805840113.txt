@@ -1,0 +1,189 @@
+Build me a full-stack web application for a construction contractor company called “ProFactured” that generates professional quotations quickly and accurately.
+
+The system must replace Excel-based quotation workflows and be designed for non-technical staff to use easily.
+
+----------------------------------
+CORE PURPOSE
+----------------------------------
+The app should allow staff to:
+- Select a project type or package
+- Enter area (m2)
+- Automatically calculate:
+  - Material cost
+  - Labor cost
+  - Total cost
+  - VAT (15%)
+  - Final quotation price
+  - Estimated project duration (days)
+
+----------------------------------
+USER EXPERIENCE (VERY IMPORTANT)
+----------------------------------
+- Clean, modern UI (like SaaS tools)
+- Simple for beginners (no Excel knowledge required)
+- Mobile-friendly
+- Minimal typing (use dropdowns, buttons, auto-fill)
+
+----------------------------------
+MAIN FEATURES
+----------------------------------
+
+1) QUOTE BUILDER PAGE
+- Fields:
+  - Client Name
+  - Zone (Bathroom, Roof, Kitchen, etc.)
+  - Area (m2)
+  - Package selector (dropdown)
+  - Optional: Add/remove individual items manually
+
+- When a package is selected:
+  → Automatically load all related system items
+
+----------------------------------
+
+2) PACKAGES SYSTEM (VERY IMPORTANT)
+Packages are NOT priced directly.
+
+Each package contains multiple items.
+
+Example packages:
+
+A) PK-BATH-FULL
+Includes:
+- Cementitious waterproofing (per m2)
+- Acrylic waterproofing (per m2)
+- Tile removal (per m2)
+- Tile installation (per m2)
+- Pipe testing (fixed)
+- Sanitary removal & reinstall (fixed)
+
+B) PK-ROOF-PVC
+Includes:
+- Concrete primer
+- Polyethylene sheet
+- PVC membrane
+- PVC cant strips (UV resistant)
+- Aluminum termination strips
+- PVC adhesive / welding
+- PU sealant
+
+Each item must have:
+- Item code
+- Description
+- Unit type (Fixed or Per m2)
+- Material cost
+- Labor cost
+- Productivity rate (m2 per day)
+
+----------------------------------
+
+3) CALCULATION ENGINE
+For each item:
+
+IF "Per m2":
+- Material cost = area × material rate
+- Labor cost = area × labor rate
+- Duration = area ÷ productivity
+
+IF "Fixed":
+- Material cost = fixed
+- Labor cost = fixed
+- Duration = fixed or predefined
+
+Totals:
+- Total Material Cost
+- Total Labor Cost
+- Subtotal
+- VAT (15%)
+- Final Price
+
+----------------------------------
+
+4) DYNAMIC BREAKDOWN VIEW
+Show a table:
+- Item name
+- Quantity
+- Material cost
+- Labor cost
+- Total per item
+
+----------------------------------
+
+5) PROJECT SUMMARY PANEL
+Display:
+- Total cost before VAT
+- VAT
+- Final price
+- Estimated duration (sum of all items)
+
+----------------------------------
+
+6) ADMIN PANEL (IMPORTANT)
+Allow editing:
+- Base prices
+- Labor rates
+- Packages
+- Add new waterproofing systems:
+  - PVC
+  - Bitumen
+  - Cementitious
+  - Polyurethane
+
+----------------------------------
+
+7) DATABASE STRUCTURE
+Use a simple database (SQLite or JSON for now):
+
+Tables:
+- items
+- packages
+- package_items (relationship table)
+- quotes
+
+----------------------------------
+
+8) TECHNOLOGY STACK
+- Frontend: React (with Tailwind CSS)
+- Backend: Node.js (Express)
+- Database: SQLite
+
+----------------------------------
+
+9) BONUS FEATURES (IF POSSIBLE)
+- Export quotation as PDF
+- Save quotes
+- Duplicate previous quotes
+- Add discount field
+- Add adjustment multiplier (difficulty factor)
+
+----------------------------------
+
+10) DESIGN STYLE
+- Clean dashboard look
+- Similar to modern SaaS tools
+- Large buttons, clear typography
+- Use cards and sections
+
+----------------------------------
+
+IMPORTANT RULES
+----------------------------------
+- Do NOT calculate packages directly
+- Always expand packages into items first
+- Keep logic clean and modular
+- Avoid complex formulas like Excel
+- Make everything scalable
+
+----------------------------------
+
+FINAL OUTPUT
+----------------------------------
+- Working web app inside Replit
+- Clean UI
+- Functional quote builder
+- Sample data already included
+- Easy to expand
+
+----------------------------------
+
+Think like a professional construction estimator software, not a simple calculator.
