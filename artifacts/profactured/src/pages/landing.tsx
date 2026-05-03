@@ -19,7 +19,7 @@ export default function Landing() {
       {/* Nav */}
       <header className="border-b border-gray-800 px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <img src={`${basePath}/company-logo.png`} alt="ProFactured" className="h-14 w-auto" />
+          <img src={`${basePath}/company-logo.png`} alt="ProFactured" className="h-24 w-auto" />
         </div>
         <div className="flex items-center gap-3">
           <button
