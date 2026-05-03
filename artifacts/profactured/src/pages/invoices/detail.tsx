@@ -10,9 +10,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Share2, CheckCircle, FileText, Printer, DollarSign } from "lucide-react";
+import { ArrowLeft, Share2, CheckCircle, Printer, DollarSign, ArrowDownCircle, Clock } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
+
+interface PaymentRecord {
+  id: number;
+  amount: number;
+  type: "requested" | "received";
+  label: string | null;
+  createdAt: string;
+}
 
 interface InvoiceDetail {
   id: number;
@@ -35,6 +43,7 @@ interface InvoiceDetail {
   createdAt: string;
   publicLinkId: string | null;
   notes: string | null;
+  paymentRecords: PaymentRecord[];
   items: Array<{
     id: number;
     description: string;
@@ -80,7 +89,7 @@ export default function InvoiceDetail() {
         totalMaterialCost: parseFloat(q.totalMaterialCost),
         totalLaborCost: parseFloat(q.totalLaborCost),
         paymentStatus: q.paymentStatus ?? "none",
-        paymentAmountRequested: q.paymentAmountRequested ? parseFloat(q.paymentAmountRequested) : null,
+        paymentAmountRequested: q.paymentAmountRequested != null ? parseFloat(q.paymentAmountRequested) : null,
         paymentRequestedAt: q.paymentRequestedAt,
         dueDate: q.dueDate,
         acceptedAt: q.acceptedAt,
@@ -88,6 +97,7 @@ export default function InvoiceDetail() {
         createdAt: q.createdAt,
         publicLinkId: q.publicLinkId,
         notes: q.notes,
+        paymentRecords: (q.paymentRecords ?? []) as PaymentRecord[],
         items: (q.items ?? []).filter((i: any) => i.itemType !== "Tool"),
       }))
       .catch(() => {})
@@ -96,15 +106,26 @@ export default function InvoiceDetail() {
 
   useEffect(() => { load(); }, [quoteId]);
 
+  const postPayment = async (body: object) => {
+    const res = await fetch(`/api/quotes/${quoteId}/payment`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const updated = await res.json();
+    setInvoice(prev => prev ? {
+      ...prev,
+      paymentStatus: updated.paymentStatus ?? prev.paymentStatus,
+      paymentAmountRequested: updated.paymentAmountRequested ?? prev.paymentAmountRequested,
+      paymentRequestedAt: updated.paymentRequestedAt ?? prev.paymentRequestedAt,
+      paymentRecords: (updated.paymentRecords ?? prev.paymentRecords) as PaymentRecord[],
+    } : prev);
+  };
+
   const handlePaymentStatusChange = async (status: string) => {
     setSaving(true);
     try {
-      await fetch(`/api/quotes/${quoteId}/payment`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ paymentStatus: status }),
-      });
-      setInvoice(prev => prev ? { ...prev, paymentStatus: status } : prev);
+      await postPayment({ paymentStatus: status });
       toast({ title: `Payment status updated to ${PAYMENT_STATUS_OPTIONS.find(o => o.value === status)?.label}` });
     } catch { toast({ title: "Failed to update", variant: "destructive" }); }
     finally { setSaving(false); }
@@ -112,18 +133,18 @@ export default function InvoiceDetail() {
 
   const handleRequestPayment = async () => {
     if (!invoice) return;
-    const amount = paymentType === "full" ? invoice.finalPrice : invoice.finalPrice * (parseFloat(depositPct) / 100);
+    const amount = paymentType === "full"
+      ? invoice.finalPrice
+      : invoice.finalPrice * (parseFloat(depositPct) / 100);
+    const label = paymentType === "full"
+      ? "Full Payment"
+      : `${depositPct}% Deposit`;
     setSaving(true);
     try {
       const msg = encodeURIComponent(
-        `Hello 👋\n\nYour invoice ${invoice.invoiceNumber} for ${invoice.clientName} is ready.\n\nAmount ${paymentType === "deposit" ? `(${depositPct}% deposit)` : "(full payment)"}: ${formatCurrency(amount)}\n\nPlease arrange payment at your earliest convenience.`
+        `Hello 👋\n\nYour invoice ${invoice.invoiceNumber} for ${invoice.clientName} is ready.\n\nAmount (${label}): ${formatCurrency(amount)}\n\nPlease arrange payment at your earliest convenience.`
       );
-      await fetch(`/api/quotes/${quoteId}/payment`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ paymentStatus: "pending", paymentAmountRequested: amount }),
-      });
-      setInvoice(prev => prev ? { ...prev, paymentStatus: "pending", paymentAmountRequested: amount } : prev);
+      await postPayment({ paymentStatus: "pending", paymentAmountRequested: amount, label });
       setPaymentOpen(false);
       window.open(`https://wa.me/?text=${msg}`, "_blank");
       toast({ title: "Payment request sent via WhatsApp" });
@@ -131,18 +152,28 @@ export default function InvoiceDetail() {
     finally { setSaving(false); }
   };
 
-  const handleMarkPaid = async () => {
+  const handleMarkReceived = async () => {
     if (!invoice) return;
-    // Already partial → next click means full balance received
+    // Already partial → next action clears the remaining balance
     if (invoice.paymentStatus === "partial") {
-      await handlePaymentStatusChange("paid");
+      setSaving(true);
+      try {
+        const remaining = invoice.finalPrice - totalReceived;
+        await postPayment({ paymentStatus: "paid", paymentAmountRequested: remaining > 0 ? remaining : undefined });
+        toast({ title: "Invoice marked as fully paid" });
+      } catch { toast({ title: "Failed", variant: "destructive" }); }
+      finally { setSaving(false); }
       return;
     }
-    // If a specific partial amount was requested, mark as partial; otherwise fully paid
     const isPartial =
       invoice.paymentAmountRequested != null &&
       invoice.paymentAmountRequested < invoice.finalPrice;
-    await handlePaymentStatusChange(isPartial ? "partial" : "paid");
+    setSaving(true);
+    try {
+      await postPayment({ paymentStatus: isPartial ? "partial" : "paid" });
+      toast({ title: isPartial ? "Partial payment recorded" : "Invoice marked as fully paid" });
+    } catch { toast({ title: "Failed", variant: "destructive" }); }
+    finally { setSaving(false); }
   };
 
   const handleWhatsApp = () => {
@@ -181,7 +212,18 @@ export default function InvoiceDetail() {
   }[invoice.paymentStatus] ?? { label: "Unpaid", color: "border-red-200 text-red-700 bg-red-50" };
 
   const isOverdue = invoice.dueDate && new Date(invoice.dueDate) < new Date() && invoice.paymentStatus !== "paid";
-  const requestedAmount = invoice.paymentAmountRequested ?? invoice.finalPrice;
+
+  const totalReceived = invoice.paymentRecords
+    .filter(r => r.type === "received")
+    .reduce((sum, r) => sum + r.amount, 0);
+
+  const pendingRequest = invoice.paymentRecords.findLast?.(r => r.type === "requested") ?? null;
+
+  const markBtnLabel = invoice.paymentStatus === "partial"
+    ? `Mark Remaining ${formatCurrency(invoice.finalPrice - totalReceived)} Paid`
+    : invoice.paymentAmountRequested != null && invoice.paymentAmountRequested < invoice.finalPrice
+      ? `Mark ${formatCurrency(invoice.paymentAmountRequested)} Received`
+      : "Mark as Fully Paid";
 
   return (
     <AppLayout>
@@ -210,14 +252,9 @@ export default function InvoiceDetail() {
             <Button variant="outline" onClick={() => setPaymentOpen(true)}>
               <DollarSign className="h-4 w-4 mr-2" />Request Payment
             </Button>
-            {invoice.paymentStatus !== "paid" && (
-              <Button onClick={handleMarkPaid} disabled={saving} className="bg-green-700 hover:bg-green-800">
-                <CheckCircle className="h-4 w-4 mr-2" />
-                {invoice.paymentStatus === "partial"
-                  ? "Mark Remaining Balance Paid"
-                  : invoice.paymentAmountRequested != null && invoice.paymentAmountRequested < invoice.finalPrice
-                    ? `Mark ${formatCurrency(invoice.paymentAmountRequested)} Received`
-                    : "Mark as Fully Paid"}
+            {invoice.paymentStatus !== "paid" && invoice.paymentStatus !== "none" && (
+              <Button onClick={handleMarkReceived} disabled={saving} className="bg-green-700 hover:bg-green-800">
+                <CheckCircle className="h-4 w-4 mr-2" />{markBtnLabel}
               </Button>
             )}
             <Link href={`/quotes/${quoteId}/print`}>
@@ -257,28 +294,55 @@ export default function InvoiceDetail() {
 
             {/* Payment History */}
             <Card>
-              <CardHeader><CardTitle>Payment History</CardTitle></CardHeader>
+              <CardHeader>
+                <CardTitle>Payment History</CardTitle>
+              </CardHeader>
               <CardContent>
-                {invoice.paymentStatus === "none" ? (
+                {invoice.paymentRecords.length === 0 ? (
                   <p className="text-muted-foreground text-sm py-4 text-center">No payments recorded yet.</p>
                 ) : (
-                  <div className="space-y-3">
-                    {invoice.paymentAmountRequested && (
-                      <div className="flex justify-between items-center p-3 bg-amber-50 border border-amber-200 rounded-lg">
-                        <div>
-                          <p className="font-medium text-sm">Payment Requested</p>
-                          {invoice.paymentRequestedAt && <p className="text-xs text-muted-foreground">{formatDate(invoice.paymentRequestedAt)}</p>}
+                  <div className="space-y-2">
+                    {invoice.paymentRecords.map(record => (
+                      <div
+                        key={record.id}
+                        className={`flex justify-between items-center p-3 rounded-lg border ${
+                          record.type === "received"
+                            ? "bg-green-50 border-green-200"
+                            : "bg-amber-50 border-amber-200"
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          {record.type === "received"
+                            ? <ArrowDownCircle className="h-4 w-4 text-green-600 shrink-0" />
+                            : <Clock className="h-4 w-4 text-amber-600 shrink-0" />
+                          }
+                          <div>
+                            <p className={`font-medium text-sm ${record.type === "received" ? "text-green-800" : "text-amber-800"}`}>
+                              {record.type === "received" ? "Payment Received" : "Payment Requested"}
+                              {record.label ? ` — ${record.label}` : ""}
+                            </p>
+                            <p className="text-xs text-muted-foreground">{formatDate(record.createdAt)}</p>
+                          </div>
                         </div>
-                        <p className="font-bold text-amber-700">{formatCurrency(requestedAmount)}</p>
+                        <p className={`font-bold text-sm ${record.type === "received" ? "text-green-700" : "text-amber-700"}`}>
+                          {formatCurrency(record.amount)}
+                        </p>
                       </div>
-                    )}
-                    {invoice.paymentStatus === "paid" && (
-                      <div className="flex justify-between items-center p-3 bg-green-50 border border-green-200 rounded-lg">
-                        <div>
-                          <p className="font-medium text-sm">Payment Received</p>
-                          <p className="text-xs text-muted-foreground">Marked as paid</p>
+                    ))}
+
+                    {/* Running totals */}
+                    {totalReceived > 0 && (
+                      <div className="pt-2 border-t space-y-1 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Total Received</span>
+                          <span className="font-semibold text-green-700">{formatCurrency(totalReceived)}</span>
                         </div>
-                        <p className="font-bold text-green-700">{formatCurrency(requestedAmount)}</p>
+                        {invoice.paymentStatus !== "paid" && (
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Remaining Balance</span>
+                            <span className="font-semibold text-red-600">{formatCurrency(invoice.finalPrice - totalReceived)}</span>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -322,9 +386,23 @@ export default function InvoiceDetail() {
                   </div>
                   <Separator />
                   <div className="flex justify-between text-base font-bold">
-                    <span>Amount Due</span>
+                    <span>Total Invoice</span>
                     <span className="text-primary">{formatCurrency(invoice.finalPrice)}</span>
                   </div>
+                  {totalReceived > 0 && (
+                    <>
+                      <div className="flex justify-between text-sm text-green-700">
+                        <span>Received</span>
+                        <span className="font-semibold">− {formatCurrency(totalReceived)}</span>
+                      </div>
+                      {invoice.paymentStatus !== "paid" && (
+                        <div className="flex justify-between text-sm font-bold text-red-600">
+                          <span>Balance Due</span>
+                          <span>{formatCurrency(invoice.finalPrice - totalReceived)}</span>
+                        </div>
+                      )}
+                    </>
+                  )}
                   {invoice.dueDate && (
                     <p className={`text-xs ${isOverdue ? "text-red-600 font-semibold" : "text-muted-foreground"}`}>
                       Due: {formatDate(invoice.dueDate)}
@@ -358,19 +436,31 @@ export default function InvoiceDetail() {
             <DialogTitle>Request Payment</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
+            {totalReceived > 0 && (
+              <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-sm">
+                <p className="text-blue-800 font-medium">Partial payment already received</p>
+                <p className="text-blue-700 mt-0.5">
+                  Received: {formatCurrency(totalReceived)} · Remaining: {formatCurrency(invoice.finalPrice - totalReceived)}
+                </p>
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label>Payment Type</Label>
               <Select value={paymentType} onValueChange={v => setPaymentType(v as "full" | "deposit")}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="full">Full Payment — {formatCurrency(invoice.finalPrice)}</SelectItem>
-                  <SelectItem value="deposit">Deposit (percentage)</SelectItem>
+                  <SelectItem value="full">
+                    {totalReceived > 0
+                      ? `Remaining Balance — ${formatCurrency(invoice.finalPrice - totalReceived)}`
+                      : `Full Payment — ${formatCurrency(invoice.finalPrice)}`}
+                  </SelectItem>
+                  <SelectItem value="deposit">Custom Amount (percentage)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             {paymentType === "deposit" && (
               <div className="space-y-1.5">
-                <Label>Deposit Percentage (%)</Label>
+                <Label>Percentage (%)</Label>
                 <Input type="number" min="1" max="100" value={depositPct} onChange={e => setDepositPct(e.target.value)} />
                 <p className="text-xs text-muted-foreground">
                   Amount: {formatCurrency(invoice.finalPrice * (parseFloat(depositPct) / 100))}

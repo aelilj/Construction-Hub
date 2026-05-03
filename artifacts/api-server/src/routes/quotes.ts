@@ -28,7 +28,18 @@ async function buildQuoteDetail(quoteId: number) {
   const [quote] = await db.select().from(quotesTable).where(eq(quotesTable.id, quoteId));
   if (!quote) return null;
   const items = await db.select().from(quoteItemsTable).where(eq(quoteItemsTable.quoteId, quoteId)).orderBy(quoteItemsTable.sortOrder);
-  return serializeQuoteDetail({ ...quote, items } as never);
+  const paymentsResult = await db.execute(sql`
+    SELECT id, amount, type, label, created_at FROM quote_payments
+    WHERE quote_id = ${quoteId} ORDER BY created_at ASC
+  `);
+  const paymentRecords = (paymentsResult as any).rows.map((r: any) => ({
+    id: r.id,
+    amount: parseFloat(r.amount),
+    type: r.type,
+    label: r.label ?? null,
+    createdAt: r.created_at,
+  }));
+  return { ...serializeQuoteDetail({ ...quote, items } as never), paymentRecords };
 }
 
 async function recalcAndSaveQuote(quoteId: number, discountPercent: number, difficultyFactor: number, profitMargin: number) {
@@ -477,24 +488,55 @@ router.post("/quotes/:id/convert-to-invoice", async (req, res): Promise<void> =>
 router.post("/quotes/:id/payment", async (req, res): Promise<void> => {
   const id = parseInt(req.params.id, 10);
   if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
-  const body = req.body as { paymentStatus?: string; paymentAmountRequested?: number };
-  await db.execute(sql`
-    UPDATE quotes SET
-      payment_status = COALESCE(${body.paymentStatus ?? null}, payment_status),
-      payment_amount_requested = COALESCE(${body.paymentAmountRequested ?? null}, payment_amount_requested),
-      updated_at = NOW()
-    WHERE id = ${id}
-  `);
-  if (body.paymentAmountRequested != null) {
-    await db.execute(sql`UPDATE quotes SET payment_requested_at = NOW() WHERE id = ${id}`);
-  }
-  // When any payment is recorded, auto-advance the linked project to in_progress
-  if (body.paymentStatus === "partial" || body.paymentStatus === "paid") {
+  const body = req.body as {
+    paymentStatus?: string;
+    paymentAmountRequested?: number;
+    label?: string;
+  };
+
+  // Requesting a new payment — record it and set status to pending
+  if (body.paymentAmountRequested != null && body.paymentStatus === "pending") {
+    await db.execute(sql`
+      INSERT INTO quote_payments (quote_id, amount, type, label)
+      VALUES (${id}, ${body.paymentAmountRequested}, 'requested', ${body.label ?? null})
+    `);
+    await db.execute(sql`
+      UPDATE quotes SET
+        payment_status = 'pending',
+        payment_amount_requested = ${body.paymentAmountRequested},
+        payment_requested_at = NOW(),
+        updated_at = NOW()
+      WHERE id = ${id}
+    `);
+  } else if (body.paymentStatus === "partial" || body.paymentStatus === "paid") {
+    // Recording receipt of the currently pending amount
+    const [quote] = await db.select().from(quotesTable).where(eq(quotesTable.id, id));
+    const amount = quote?.paymentAmountRequested ? parseFloat(String(quote.paymentAmountRequested)) : null;
+    if (amount != null) {
+      await db.execute(sql`
+        INSERT INTO quote_payments (quote_id, amount, type, label)
+        VALUES (${id}, ${amount}, 'received', ${body.label ?? null})
+      `);
+    }
+    await db.execute(sql`
+      UPDATE quotes SET payment_status = ${body.paymentStatus}, updated_at = NOW()
+      WHERE id = ${id}
+    `);
+    // Auto-advance linked project to in_progress
     await db.execute(sql`
       UPDATE projects SET status = 'in_progress', updated_at = NOW()
       WHERE quote_id = ${id} AND status = 'not_started'
     `);
+  } else {
+    // Plain status-only update (e.g. manual select dropdown)
+    await db.execute(sql`
+      UPDATE quotes SET
+        payment_status = COALESCE(${body.paymentStatus ?? null}, payment_status),
+        updated_at = NOW()
+      WHERE id = ${id}
+    `);
   }
+
   const detail = await buildQuoteDetail(id);
   res.json(detail);
 });
