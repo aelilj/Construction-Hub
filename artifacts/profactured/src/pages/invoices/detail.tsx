@@ -263,7 +263,7 @@ export default function InvoiceDetail() {
                           <p className="font-medium text-sm">Payment Received</p>
                           <p className="text-xs text-muted-foreground">Marked as paid</p>
                         </div>
-                        <p className="font-bold text-green-700">{formatCurrency(invoice.finalPrice)}</p>
+                        <p className="font-bold text-green-700">{formatCurrency(requestedAmount)}</p>
                       </div>
                     )}
                   </div>
