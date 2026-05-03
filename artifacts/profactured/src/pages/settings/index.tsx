@@ -1,16 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useGetCompanySettings, useUpdateCompanySettings, getGetCompanySettingsQueryKey } from "@workspace/api-client-react";
 import { AppLayout } from "@/components/layout/app-layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { Save, Building2, FileText, Star, CreditCard, Shield } from "lucide-react";
+import { Save, Building2, FileText, Star, CreditCard, Shield, Upload, X } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 
 function parseList(json: string): string[] {
   try { return JSON.parse(json); } catch { return []; }
@@ -52,11 +51,127 @@ function EditableList({
   );
 }
 
+function LogoUploader({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const { t } = useI18n();
+  const [dragging, setDragging] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const compressAndSet = (file: File) => {
+    if (!file.type.startsWith("image/")) return;
+    if (file.size > 2 * 1024 * 1024) {
+      alert("Logo file must be under 2 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const src = e.target?.result as string;
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 400;
+        let { width, height } = img;
+        if (width > MAX || height > MAX) {
+          if (width > height) { height = Math.round((height / width) * MAX); width = MAX; }
+          else { width = Math.round((width / height) * MAX); height = MAX; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d")!;
+        ctx.drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL("image/png", 0.92);
+        onChange(dataUrl);
+      };
+      img.src = src;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const onDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    const file = e.dataTransfer.files[0];
+    if (file) compressAndSet(file);
+  }, []);
+
+  const onDragOver = (e: React.DragEvent) => { e.preventDefault(); setDragging(true); };
+  const onDragLeave = () => setDragging(false);
+  const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) compressAndSet(file);
+    e.target.value = "";
+  };
+
+  const effectiveSrc = value || "/company-logo.png";
+  const hasCustomLogo = !!value;
+
+  return (
+    <div className="space-y-3">
+      <Label>{t("settings_logo")}</Label>
+      <p className="text-xs text-muted-foreground">{t("settings_logo_hint")}</p>
+
+      {hasCustomLogo && (
+        <div className="flex items-center gap-3 p-3 border rounded-lg bg-muted/30">
+          <div className="w-20 h-14 border rounded bg-white flex items-center justify-center overflow-hidden shrink-0">
+            <img
+              src={effectiveSrc}
+              alt="Logo preview"
+              className="max-h-12 max-w-full object-contain"
+              onError={(e) => { (e.target as HTMLImageElement).src = "/company-logo.png"; }}
+            />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium">{t("settings_logo_current")}</p>
+            <p className="text-xs text-muted-foreground truncate">{value.startsWith("data:") ? "Uploaded file" : value}</p>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-destructive shrink-0"
+            onClick={() => onChange("")}
+          >
+            <X className="h-4 w-4 me-1" />
+            {t("settings_logo_remove")}
+          </Button>
+        </div>
+      )}
+
+      <div
+        className={`relative border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
+          dragging ? "border-primary bg-primary/5" : "border-muted-foreground/30 hover:border-primary/50 hover:bg-muted/30"
+        }`}
+        onClick={() => inputRef.current?.click()}
+        onDrop={onDrop}
+        onDragOver={onDragOver}
+        onDragLeave={onDragLeave}
+      >
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/jpg,image/svg+xml,image/webp"
+          className="hidden"
+          onChange={onFileChange}
+        />
+        <Upload className="h-8 w-8 mx-auto mb-3 text-muted-foreground" />
+        <p className="text-sm font-medium text-foreground">{t("settings_logo_drop")}</p>
+        <p className="text-xs text-muted-foreground mt-1">{t("settings_logo_formats")}</p>
+      </div>
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   const { data: settings, isLoading } = useGetCompanySettings();
   const updateSettings = useUpdateCompanySettings();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { t } = useI18n();
 
   const [companyName, setCompanyName] = useState("");
   const [tagline, setTagline] = useState("");
@@ -105,7 +220,7 @@ export default function SettingsPage() {
       },
     });
     queryClient.invalidateQueries({ queryKey: getGetCompanySettingsQueryKey() });
-    toast({ title: "Settings saved successfully" });
+    toast({ title: t("settings_saved") });
     setDirty(false);
   };
 
@@ -127,18 +242,18 @@ export default function SettingsPage() {
       <div className="flex-1 p-8 pt-6 space-y-6 max-w-3xl">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Company Settings</h2>
-            <p className="text-muted-foreground mt-1">Configure your company profile. All fields appear automatically in client PDFs.</p>
+            <h2 className="text-3xl font-bold tracking-tight">{t("settings_title")}</h2>
+            <p className="text-muted-foreground mt-1">{t("settings_subtitle")}</p>
           </div>
           <Button onClick={handleSave} disabled={updateSettings.isPending || !dirty} className="gap-2">
             <Save className="h-4 w-4" />
-            {updateSettings.isPending ? "Saving..." : "Save Changes"}
+            {updateSettings.isPending ? t("settings_saving") : t("settings_save_btn")}
           </Button>
         </div>
 
         {dirty && (
           <div className="flex items-center gap-2 text-sm text-orange-600 bg-orange-50 border border-orange-200 rounded-md px-3 py-2">
-            <span className="font-medium">Unsaved changes</span> — click Save Changes to apply.
+            <span className="font-medium">{t("settings_unsaved")}</span> — {t("settings_unsaved_hint")}
           </div>
         )}
 
@@ -147,56 +262,44 @@ export default function SettingsPage() {
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
               <Building2 className="h-4 w-4 text-muted-foreground" />
-              <CardTitle className="text-base">Company Profile</CardTitle>
+              <CardTitle className="text-base">{t("settings_company_profile")}</CardTitle>
             </div>
-            <CardDescription>Appears in the header of every client PDF.</CardDescription>
+            <CardDescription>{t("settings_company_profile_desc")}</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label htmlFor="company-name">Company Name</Label>
+                <Label htmlFor="company-name">{t("settings_company_name")}</Label>
                 <Input id="company-name" value={companyName} onChange={e => markDirty(setCompanyName)(e.target.value)} placeholder="ProFactured" />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="tagline">Tagline / Subtitle</Label>
-                <Input id="tagline" value={tagline} onChange={e => markDirty(setTagline)(e.target.value)} placeholder="Construction & Waterproofing Specialists" />
+                <Label htmlFor="tagline">{t("settings_tagline")}</Label>
+                <Input id="tagline" value={tagline} onChange={e => markDirty(setTagline)(e.target.value)} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label htmlFor="phone">Phone Number</Label>
-                <Input id="phone" value={phone} onChange={e => markDirty(setPhone)(e.target.value)} placeholder="+971 50 000 0000" />
+                <Label htmlFor="phone">{t("settings_phone")}</Label>
+                <Input id="phone" value={phone} onChange={e => markDirty(setPhone)(e.target.value)} placeholder="+966 5X XXX XXXX" />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="email">Email Address</Label>
+                <Label htmlFor="email">{t("settings_email")}</Label>
                 <Input id="email" type="email" value={email} onChange={e => markDirty(setEmail)(e.target.value)} placeholder="info@company.com" />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="address">Address</Label>
-              <Input id="address" value={address} onChange={e => markDirty(setAddress)(e.target.value)} placeholder="Building 5, Industrial Area, Dubai, UAE" />
+              <Label htmlFor="address">{t("settings_address")}</Label>
+              <Input id="address" value={address} onChange={e => markDirty(setAddress)(e.target.value)} />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="vat">VAT Registration Number</Label>
-                <Input id="vat" value={vatNumber} onChange={e => markDirty(setVatNumber)(e.target.value)} placeholder="100XXXXXXXXX0003" />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="logo">Logo URL (optional)</Label>
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="w-16 h-12 border rounded-md bg-white flex items-center justify-center overflow-hidden shrink-0">
-                    <img
-                      src={logoUrl || "/company-logo.png"}
-                      alt="Logo preview"
-                      className="max-h-10 max-w-full object-contain"
-                      onError={(e) => { (e.target as HTMLImageElement).src = "/company-logo.png"; }}
-                    />
-                  </div>
-                  <Input id="logo" value={logoUrl} onChange={e => markDirty(setLogoUrl)(e.target.value)} placeholder="Leave empty to use default logo" />
-                </div>
-                <p className="text-xs text-muted-foreground">Leave blank to use the default company logo. Paste a URL to override it.</p>
-              </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="vat">{t("settings_vat")}</Label>
+              <Input id="vat" value={vatNumber} onChange={e => markDirty(setVatNumber)(e.target.value)} placeholder="3XXXXXXXXXXXXXXXXX3" />
             </div>
+
+            <LogoUploader
+              value={logoUrl}
+              onChange={v => { setLogoUrl(v); setDirty(true); }}
+            />
           </CardContent>
         </Card>
 
@@ -205,9 +308,9 @@ export default function SettingsPage() {
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
               <FileText className="h-4 w-4 text-muted-foreground" />
-              <CardTitle className="text-base">Quote Validity</CardTitle>
+              <CardTitle className="text-base">{t("settings_quote_validity")}</CardTitle>
             </div>
-            <CardDescription>How long your quotations remain valid after issue.</CardDescription>
+            <CardDescription>{t("settings_quote_validity_desc")}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-3 max-w-xs">
@@ -290,7 +393,7 @@ export default function SettingsPage() {
         <div className="flex justify-end pb-6">
           <Button onClick={handleSave} disabled={updateSettings.isPending || !dirty} size="lg" className="gap-2">
             <Save className="h-4 w-4" />
-            {updateSettings.isPending ? "Saving..." : "Save All Changes"}
+            {updateSettings.isPending ? t("settings_saving") : t("settings_save_btn")}
           </Button>
         </div>
       </div>

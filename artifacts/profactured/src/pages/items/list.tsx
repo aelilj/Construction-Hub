@@ -13,6 +13,7 @@ import { Plus, Pencil, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 type ItemType = "Material" | "Labor" | "Tool";
 type ItemPhase = "Preparation" | "Waterproofing" | "Finishing";
@@ -50,6 +51,7 @@ export default function ItemsList() {
   const deleteItem = useDeleteItem();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { t } = useI18n();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -87,20 +89,20 @@ export default function ItemsList() {
     };
     if (editingId) {
       await updateItem.mutateAsync({ id: editingId, data: payload });
-      toast({ title: "Item updated" });
+      toast({ title: t("items_updated") });
     } else {
       await createItem.mutateAsync({ data: payload });
-      toast({ title: "Item created" });
+      toast({ title: t("items_created") });
     }
     queryClient.invalidateQueries({ queryKey: getListItemsQueryKey() });
     setDialogOpen(false);
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm("Delete this item?")) return;
+    if (!confirm(t("items_delete_confirm"))) return;
     await deleteItem.mutateAsync({ id });
     queryClient.invalidateQueries({ queryKey: getListItemsQueryKey() });
-    toast({ title: "Item deleted" });
+    toast({ title: t("items_deleted") });
   };
 
   const filteredItems = items?.filter(i => filterType === "All" || i.itemType === filterType) ?? [];
@@ -111,28 +113,27 @@ export default function ItemsList() {
       <div className="flex-1 p-8 pt-6 space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Catalogue Items</h2>
-            <p className="text-muted-foreground mt-1">Manage materials, labour units, and tools</p>
+            <h2 className="text-3xl font-bold tracking-tight">{t("items_title")}</h2>
+            <p className="text-muted-foreground mt-1">{t("items_subtitle")}</p>
           </div>
           <Button onClick={openCreate} data-testid="button-new-item">
-            <Plus className="h-4 w-4 mr-2" />
-            New Item
+            <Plus className="h-4 w-4 me-2" />
+            {t("items_new")}
           </Button>
         </div>
 
-        {/* Filter tabs */}
-        <div className="flex gap-2">
-          {["All", "Material", "Labor", "Tool"].map(t => (
+        <div className="flex gap-2 flex-wrap">
+          {["All", "Material", "Labor", "Tool"].map(tp => (
             <Button
-              key={t}
-              variant={filterType === t ? "default" : "outline"}
+              key={tp}
+              variant={filterType === tp ? "default" : "outline"}
               size="sm"
-              onClick={() => setFilterType(t)}
+              onClick={() => setFilterType(tp)}
             >
-              {t}
-              {t !== "All" && items && (
-                <span className="ml-1.5 text-xs opacity-70">
-                  ({items.filter(i => i.itemType === t).length})
+              {tp === "All" ? t("items_filter_all") : tp}
+              {tp !== "All" && items && (
+                <span className="ms-1.5 text-xs opacity-70">
+                  ({items.filter(i => i.itemType === tp).length})
                 </span>
               )}
             </Button>
@@ -148,15 +149,15 @@ export default function ItemsList() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b text-muted-foreground text-left">
-                      <th className="pb-2 font-medium">Code</th>
-                      <th className="pb-2 font-medium">Description</th>
-                      <th className="pb-2 font-medium text-center">Type</th>
-                      <th className="pb-2 font-medium text-center">Phase</th>
-                      <th className="pb-2 font-medium text-center">Unit</th>
-                      <th className="pb-2 font-medium text-right">Mat. Rate</th>
-                      <th className="pb-2 font-medium text-right">Lab. Rate</th>
-                      <th className="pb-2 font-medium text-right">Productivity</th>
+                    <tr className="border-b text-muted-foreground text-start">
+                      <th className="pb-2 font-medium text-start">{t("item_code")}</th>
+                      <th className="pb-2 font-medium text-start">{t("item_description")}</th>
+                      <th className="pb-2 font-medium text-center">{t("item_type")}</th>
+                      <th className="pb-2 font-medium text-center">{t("item_phase")}</th>
+                      <th className="pb-2 font-medium text-center">{t("item_unit_type")}</th>
+                      <th className="pb-2 font-medium text-end">{t("item_mat_rate")}</th>
+                      <th className="pb-2 font-medium text-end">{t("item_lab_rate")}</th>
+                      <th className="pb-2 font-medium text-end">m²/day</th>
                       <th className="pb-2 font-medium"></th>
                     </tr>
                   </thead>
@@ -186,13 +187,13 @@ export default function ItemsList() {
                             {item.unitType === "per_m2" ? "/m²" : "Fixed"}
                           </Badge>
                         </td>
-                        <td className="py-2 text-right">
+                        <td className="py-2 text-end">
                           {item.itemType === "Tool" ? <span className="text-muted-foreground">—</span> : formatCurrency(parseFloat(String(item.materialRate)))}
                         </td>
-                        <td className="py-2 text-right">
+                        <td className="py-2 text-end">
                           {item.itemType === "Tool" ? <span className="text-muted-foreground">—</span> : formatCurrency(parseFloat(String(item.laborRate)))}
                         </td>
-                        <td className="py-2 text-right text-muted-foreground">
+                        <td className="py-2 text-end text-muted-foreground">
                           {item.unitType === "per_m2" ? `${parseFloat(String(item.productivityRate))} m²/day` : `${parseFloat(String(item.productivityRate))} day(s)`}
                         </td>
                         <td className="py-2">
@@ -217,8 +218,8 @@ export default function ItemsList() {
         {!isLoading && filteredItems.length === 0 && (
           <Card>
             <CardContent className="text-center py-12">
-              <p className="text-muted-foreground">No {filterType !== "All" ? filterType.toLowerCase() : ""} items found.</p>
-              <Button className="mt-4" onClick={openCreate}><Plus className="h-4 w-4 mr-2" />Add Item</Button>
+              <p className="text-muted-foreground">{t("items_no_found")}</p>
+              <Button className="mt-4" onClick={openCreate}><Plus className="h-4 w-4 me-2" />{t("items_add")}</Button>
             </CardContent>
           </Card>
         )}
@@ -226,51 +227,51 @@ export default function ItemsList() {
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogContent className="max-w-lg">
             <DialogHeader>
-              <DialogTitle>{editingId ? "Edit Item" : "New Catalogue Item"}</DialogTitle>
+              <DialogTitle>{editingId ? t("items_edit_title") : t("items_new_title")}</DialogTitle>
             </DialogHeader>
             <div className="grid gap-4 py-2">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="item-code">Item Code</Label>
+                  <Label htmlFor="item-code">{t("item_code")}</Label>
                   <Input id="item-code" placeholder="WP-CEM-01" value={form.code} onChange={e => setForm(f => ({ ...f, code: e.target.value }))} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="item-category">Category</Label>
+                  <Label htmlFor="item-category">{t("item_category")}</Label>
                   <Input id="item-category" placeholder="Waterproofing" value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} />
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="item-description">Description</Label>
-                <Input id="item-description" placeholder="Cementitious waterproofing membrane" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
+                <Label htmlFor="item-description">{t("item_description")}</Label>
+                <Input id="item-description" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
               </div>
               <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <Label>Item Type</Label>
+                  <Label>{t("item_type")}</Label>
                   <Select value={form.itemType} onValueChange={v => setForm(f => ({ ...f, itemType: v as ItemType }))}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Material">Material</SelectItem>
                       <SelectItem value="Labor">Labor</SelectItem>
-                      <SelectItem value="Tool">Tool (not priced)</SelectItem>
+                      <SelectItem value="Tool">Tool</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Unit Type</Label>
+                  <Label>{t("item_unit_type")}</Label>
                   <Select value={form.unitType} onValueChange={v => setForm(f => ({ ...f, unitType: v as "per_m2" | "fixed" }))}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="per_m2">Per m²</SelectItem>
-                      <SelectItem value="fixed">Fixed (lump sum)</SelectItem>
+                      <SelectItem value="fixed">Fixed</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Phase</Label>
+                  <Label>{t("item_phase")}</Label>
                   <Select value={form.phase || "none"} onValueChange={v => setForm(f => ({ ...f, phase: v === "none" ? "" : v as ItemPhase }))}>
-                    <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">No phase</SelectItem>
+                      <SelectItem value="none">—</SelectItem>
                       <SelectItem value="Preparation">Preparation</SelectItem>
                       <SelectItem value="Waterproofing">Waterproofing</SelectItem>
                       <SelectItem value="Finishing">Finishing</SelectItem>
@@ -281,11 +282,11 @@ export default function ItemsList() {
               {form.itemType !== "Tool" && (
                 <div className="grid grid-cols-3 gap-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="item-mat">Material Rate</Label>
+                    <Label htmlFor="item-mat">{t("item_mat_rate")}</Label>
                     <Input id="item-mat" type="number" min="0" step="0.01" value={form.materialRate} onChange={e => setForm(f => ({ ...f, materialRate: e.target.value }))} />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="item-lab">Labour Rate</Label>
+                    <Label htmlFor="item-lab">{t("item_lab_rate")}</Label>
                     <Input id="item-lab" type="number" min="0" step="0.01" value={form.laborRate} onChange={e => setForm(f => ({ ...f, laborRate: e.target.value }))} />
                   </div>
                   <div className="space-y-1.5">
@@ -295,15 +296,13 @@ export default function ItemsList() {
                 </div>
               )}
               {form.itemType === "Tool" && (
-                <p className="text-xs text-muted-foreground bg-muted/50 rounded p-2">
-                  Tools are tracked for internal use but are not included in quote pricing.
-                </p>
+                <p className="text-xs text-muted-foreground bg-muted/50 rounded p-2">{t("item_tool_note")}</p>
               )}
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+              <Button variant="outline" onClick={() => setDialogOpen(false)}>{t("btn_cancel")}</Button>
               <Button onClick={handleSave} disabled={createItem.isPending || updateItem.isPending}>
-                {editingId ? "Update" : "Create"} Item
+                {editingId ? t("item_update_btn") : t("item_create_btn")}
               </Button>
             </DialogFooter>
           </DialogContent>

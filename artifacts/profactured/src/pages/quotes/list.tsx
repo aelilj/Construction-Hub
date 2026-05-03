@@ -13,6 +13,7 @@ import { Plus, Copy, Trash2, Eye } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { useI18n } from "@/lib/i18n";
 
 const statusColors: Record<string, string> = {
   draft: "bg-gray-100 text-gray-700 border-gray-200",
@@ -30,11 +31,19 @@ export default function QuotesList() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+  const { t } = useI18n();
 
   const [dupTarget, setDupTarget] = useState<DuplicateTarget | null>(null);
   const [dupClientName, setDupClientName] = useState("");
   const [dupArea, setDupArea] = useState("");
   const [dupDiscount, setDupDiscount] = useState("");
+
+  const statusLabel = (status: string) => {
+    const map: Record<string, "status_draft" | "status_sent" | "status_accepted" | "status_rejected"> = {
+      draft: "status_draft", sent: "status_sent", accepted: "status_accepted", rejected: "status_rejected",
+    };
+    return map[status] ? t(map[status]) : status.toUpperCase();
+  };
 
   const openDuplicate = (q: DuplicateTarget, e: React.MouseEvent) => {
     e.preventDefault();
@@ -58,7 +67,7 @@ export default function QuotesList() {
     queryClient.invalidateQueries({ queryKey: getListQuotesQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetDashboardStatsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetRecentQuotesQueryKey() });
-    toast({ title: `Quote duplicated as ${result.quoteNumber}` });
+    toast({ title: t("quotes_duplicated") + ": " + result.quoteNumber });
     setDupTarget(null);
     setLocation(`/quotes/${result.id}`);
   };
@@ -66,12 +75,12 @@ export default function QuotesList() {
   const handleDelete = async (id: number, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!confirm("Delete this quote?")) return;
+    if (!confirm(t("quotes_delete_confirm"))) return;
     await deleteQuote.mutateAsync({ id });
     queryClient.invalidateQueries({ queryKey: getListQuotesQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetDashboardStatsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetRecentQuotesQueryKey() });
-    toast({ title: "Quote deleted" });
+    toast({ title: t("quotes_deleted") });
   };
 
   return (
@@ -79,20 +88,20 @@ export default function QuotesList() {
       <div className="flex-1 p-8 pt-6 space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Quotes</h2>
-            <p className="text-muted-foreground mt-1">Manage all client quotations</p>
+            <h2 className="text-3xl font-bold tracking-tight">{t("nav_quotes")}</h2>
+            <p className="text-muted-foreground mt-1">{t("quotes_subtitle")}</p>
           </div>
           <Link href="/quotes/new">
             <Button data-testid="button-new-quote">
-              <Plus className="h-4 w-4 mr-2" />
-              New Quote
+              <Plus className="h-4 w-4 me-2" />
+              {t("quotes_new_quote")}
             </Button>
           </Link>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle>All Quotes</CardTitle>
+            <CardTitle>{t("quotes_all")}</CardTitle>
           </CardHeader>
           <CardContent>
             {isLoading ? (
@@ -101,11 +110,11 @@ export default function QuotesList() {
               </div>
             ) : quotes?.length === 0 ? (
               <div className="text-center py-12">
-                <p className="text-muted-foreground text-lg">No quotes yet.</p>
+                <p className="text-muted-foreground text-lg">{t("quotes_no_yet")}</p>
                 <Link href="/quotes/new">
                   <Button className="mt-4">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Create your first quote
+                    <Plus className="h-4 w-4 me-2" />
+                    {t("quotes_create_first")}
                   </Button>
                 </Link>
               </div>
@@ -113,15 +122,15 @@ export default function QuotesList() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b text-muted-foreground text-left">
-                      <th className="pb-3 font-medium">Quote #</th>
-                      <th className="pb-3 font-medium">Client</th>
-                      <th className="pb-3 font-medium">Zone</th>
-                      <th className="pb-3 font-medium">Area</th>
-                      <th className="pb-3 font-medium">Final Price</th>
-                      <th className="pb-3 font-medium">Status</th>
-                      <th className="pb-3 font-medium">Date</th>
-                      <th className="pb-3 font-medium">Actions</th>
+                    <tr className="border-b text-muted-foreground text-start">
+                      <th className="pb-3 font-medium text-start">{t("col_quote_num")}</th>
+                      <th className="pb-3 font-medium text-start">{t("col_client")}</th>
+                      <th className="pb-3 font-medium text-start">{t("col_zone")}</th>
+                      <th className="pb-3 font-medium text-start">{t("col_area")}</th>
+                      <th className="pb-3 font-medium text-start">{t("col_price")}</th>
+                      <th className="pb-3 font-medium text-start">{t("col_status")}</th>
+                      <th className="pb-3 font-medium text-start">{t("col_date")}</th>
+                      <th className="pb-3 font-medium text-start">{t("col_actions")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -139,7 +148,7 @@ export default function QuotesList() {
                         <td className="py-3 font-bold">{formatCurrency(parseFloat(String(quote.finalPrice)))}</td>
                         <td className="py-3">
                           <Badge variant="outline" className={statusColors[quote.status]}>
-                            {quote.status.toUpperCase()}
+                            {statusLabel(quote.status)}
                           </Badge>
                         </td>
                         <td className="py-3 text-muted-foreground">{formatDate(String(quote.createdAt))}</td>
@@ -152,7 +161,7 @@ export default function QuotesList() {
                               size="icon"
                               variant="ghost"
                               data-testid={`button-duplicate-${quote.id}`}
-                              title="Quick Duplicate & Edit"
+                              title={t("quotes_duplicate_title")}
                               onClick={(e) => openDuplicate({
                                 id: quote.id,
                                 clientName: quote.clientName,
@@ -178,51 +187,30 @@ export default function QuotesList() {
         </Card>
       </div>
 
-      {/* Quick Duplicate & Edit Dialog */}
       <Dialog open={!!dupTarget} onOpenChange={open => !open && setDupTarget(null)}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Quick Duplicate & Edit</DialogTitle>
-            <DialogDescription>Adjust details before duplicating. All items and pricing are copied from the original.</DialogDescription>
+            <DialogTitle>{t("quotes_duplicate_title")}</DialogTitle>
+            <DialogDescription>{t("quotes_duplicate_desc")}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-2">
             <div className="space-y-1.5">
-              <Label htmlFor="dup-client">Client Name</Label>
-              <Input
-                id="dup-client"
-                value={dupClientName}
-                onChange={e => setDupClientName(e.target.value)}
-                placeholder="Client name..."
-              />
+              <Label htmlFor="dup-client">{t("label_client_name")}</Label>
+              <Input id="dup-client" value={dupClientName} onChange={e => setDupClientName(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="dup-area">Area (m²)</Label>
-              <Input
-                id="dup-area"
-                type="number"
-                min="0.1"
-                step="0.5"
-                value={dupArea}
-                onChange={e => setDupArea(e.target.value)}
-              />
+              <Label htmlFor="dup-area">{t("label_area")}</Label>
+              <Input id="dup-area" type="number" min="0.1" step="0.5" value={dupArea} onChange={e => setDupArea(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="dup-discount">Discount (%)</Label>
-              <Input
-                id="dup-discount"
-                type="number"
-                min="0"
-                max="100"
-                step="1"
-                value={dupDiscount}
-                onChange={e => setDupDiscount(e.target.value)}
-              />
+              <Label htmlFor="dup-discount">{t("label_discount")}</Label>
+              <Input id="dup-discount" type="number" min="0" max="100" step="1" value={dupDiscount} onChange={e => setDupDiscount(e.target.value)} />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDupTarget(null)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setDupTarget(null)}>{t("btn_cancel")}</Button>
             <Button onClick={handleDuplicateConfirm} disabled={duplicateQuote.isPending}>
-              {duplicateQuote.isPending ? "Duplicating..." : "Duplicate Quote"}
+              {duplicateQuote.isPending ? t("quotes_duplicating") : t("quotes_duplicate_btn")}
             </Button>
           </DialogFooter>
         </DialogContent>

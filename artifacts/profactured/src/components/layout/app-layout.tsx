@@ -32,7 +32,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       <Sidebar>
         <SidebarHeader className="border-b border-sidebar-border h-14 flex items-center px-4">
           <div className="flex items-center">
-            <img src="/company-logo.png" alt="ProFactured" className="h-7 w-auto brightness-0 invert opacity-90" />
+            <img src="/company-logo.png" alt="ProFactured" className="h-10 w-auto brightness-0 invert opacity-90" />
           </div>
         </SidebarHeader>
 

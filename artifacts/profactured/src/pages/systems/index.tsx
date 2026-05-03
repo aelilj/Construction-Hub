@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChevronDown, ChevronRight, Layers, Tag } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
+import { formatCurrency } from "@/lib/format";
 
 const itemTypeColors: Record<string, string> = {
   Material: "border-blue-200 text-blue-700 bg-blue-50",
@@ -37,7 +39,7 @@ function SystemCard({ pkg }: { pkg: { id: number; code: string; name: string; zo
     <Card className="overflow-hidden">
       <button
         type="button"
-        className="w-full text-left px-6 py-4 hover:bg-muted/40 transition-colors"
+        className="w-full text-start px-6 py-4 hover:bg-muted/40 transition-colors"
         onClick={() => setExpanded(v => !v)}
       >
         <div className="flex items-center justify-between">
@@ -72,7 +74,6 @@ function SystemCard({ pkg }: { pkg: { id: number; code: string; name: string; zo
             </div>
           ) : detail?.items && detail.items.length > 0 ? (
             <div className="px-6 py-4 space-y-5">
-              {/* Phase-grouped display */}
               {[...phases, "Unassigned"].map(phase => {
                 const phaseItems = itemsByPhase[phase];
                 if (!phaseItems?.length) return null;
@@ -81,7 +82,7 @@ function SystemCard({ pkg }: { pkg: { id: number; code: string; name: string; zo
                     <div className="flex items-center gap-2 mb-2">
                       <Tag className="h-3.5 w-3.5 text-muted-foreground" />
                       <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        {phase === "Unassigned" ? "No Phase Assigned" : phase}
+                        {phase === "Unassigned" ? "—" : phase}
                       </span>
                       {phase !== "Unassigned" && (
                         <Badge variant="outline" className={`text-xs ${phaseColors[phase] ?? ""}`}>
@@ -93,13 +94,13 @@ function SystemCard({ pkg }: { pkg: { id: number; code: string; name: string; zo
                       <table className="w-full text-sm">
                         <thead>
                           <tr className="bg-muted/50 text-muted-foreground text-xs">
-                            <th className="text-left px-3 py-2 font-medium">Code</th>
-                            <th className="text-left px-3 py-2 font-medium">Description</th>
+                            <th className="text-start px-3 py-2 font-medium">Code</th>
+                            <th className="text-start px-3 py-2 font-medium">Description</th>
                             <th className="text-center px-3 py-2 font-medium">Type</th>
                             <th className="text-center px-3 py-2 font-medium">Unit</th>
-                            <th className="text-right px-3 py-2 font-medium">Mat. Rate</th>
-                            <th className="text-right px-3 py-2 font-medium">Lab. Rate</th>
-                            <th className="text-right px-3 py-2 font-medium">Productivity</th>
+                            <th className="text-end px-3 py-2 font-medium">Mat.</th>
+                            <th className="text-end px-3 py-2 font-medium">Lab.</th>
+                            <th className="text-end px-3 py-2 font-medium">m²/day</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y">
@@ -117,13 +118,13 @@ function SystemCard({ pkg }: { pkg: { id: number; code: string; name: string; zo
                                   {pi.item.unitType === "per_m2" ? "/m²" : "Fixed"}
                                 </Badge>
                               </td>
-                              <td className="px-3 py-2 text-right text-muted-foreground">
-                                {pi.item.itemType === "Tool" ? "—" : `$${parseFloat(String(pi.item.materialRate)).toFixed(2)}`}
+                              <td className="px-3 py-2 text-end text-muted-foreground">
+                                {pi.item.itemType === "Tool" ? "—" : formatCurrency(parseFloat(String(pi.item.materialRate)))}
                               </td>
-                              <td className="px-3 py-2 text-right text-muted-foreground">
-                                {pi.item.itemType === "Tool" ? "—" : `$${parseFloat(String(pi.item.laborRate)).toFixed(2)}`}
+                              <td className="px-3 py-2 text-end text-muted-foreground">
+                                {pi.item.itemType === "Tool" ? "—" : formatCurrency(parseFloat(String(pi.item.laborRate)))}
                               </td>
-                              <td className="px-3 py-2 text-right text-muted-foreground">
+                              <td className="px-3 py-2 text-end text-muted-foreground">
                                 {pi.item.unitType === "per_m2"
                                   ? `${parseFloat(String(pi.item.productivityRate))} m²/day`
                                   : `${parseFloat(String(pi.item.productivityRate))} day(s)`}
@@ -139,7 +140,7 @@ function SystemCard({ pkg }: { pkg: { id: number; code: string; name: string; zo
             </div>
           ) : (
             <div className="px-6 py-6 text-center text-muted-foreground text-sm">
-              No items in this system yet. Add items via the Packages page.
+              No items in this system yet.
             </div>
           )}
         </div>
@@ -150,15 +151,14 @@ function SystemCard({ pkg }: { pkg: { id: number; code: string; name: string; zo
 
 export default function SystemsPage() {
   const { data: packages, isLoading } = useListPackages();
+  const { t } = useI18n();
 
   return (
     <AppLayout>
       <div className="flex-1 p-8 pt-6 space-y-6">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Systems</h2>
-          <p className="text-muted-foreground mt-1">
-            Read-only reference of all waterproofing and construction systems. Click a system to view its workflow and items by phase.
-          </p>
+          <h2 className="text-3xl font-bold tracking-tight">{t("systems_title")}</h2>
+          <p className="text-muted-foreground mt-1">{t("systems_subtitle")}</p>
         </div>
 
         {isLoading ? (
@@ -169,8 +169,7 @@ export default function SystemsPage() {
           <Card>
             <CardContent className="text-center py-12">
               <Layers className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
-              <p className="text-muted-foreground">No systems defined yet.</p>
-              <p className="text-sm text-muted-foreground mt-1">Create packages in the Packages page to define systems.</p>
+              <p className="text-muted-foreground">{t("packages_no_yet")}</p>
             </CardContent>
           </Card>
         ) : (
@@ -183,12 +182,10 @@ export default function SystemsPage() {
 
         <Card className="border-dashed border-muted-foreground/30 bg-muted/20">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">How phases affect duration</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Preparation → Waterproofing → Finishing</CardTitle>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground space-y-1">
-            <p><strong className="text-foreground">Preparation → Waterproofing → Finishing</strong> — each phase runs sequentially.</p>
-            <p>Within each phase, items can run in parallel, so we take the <strong className="text-foreground">MAX</strong> duration per phase.</p>
-            <p>Total project duration = <strong className="text-foreground">sum of MAX durations across phases</strong>.</p>
+            <p>Each phase runs sequentially. Within each phase, items can run in parallel — total duration = sum of MAX durations across phases.</p>
           </CardContent>
         </Card>
       </div>
