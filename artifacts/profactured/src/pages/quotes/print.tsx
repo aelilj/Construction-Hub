@@ -166,7 +166,7 @@ export default function QuotePrint() {
               <img
                 src={logoUrl || "/company-logo.png"}
                 alt="Logo"
-                style={{ height: "52px", width: "auto", objectFit: "contain" }}
+                style={{ height: "90px", width: "auto", objectFit: "contain" }}
               />
               <div>
                 <div style={{ fontSize: "20px", fontWeight: 800, color: dark, lineHeight: 1.1 }}>{companyName}</div>
