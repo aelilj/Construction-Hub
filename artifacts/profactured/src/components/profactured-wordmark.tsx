@@ -15,6 +15,7 @@ export function ProFacturedWordmark({ className = "", light = false }: Props) {
 
   return (
     <span
+      dir="ltr"
       className={`inline-flex items-center font-black leading-none tracking-tight select-none ${className}`}
     >
       <span style={{ color: textColor }}>ProFac</span>
